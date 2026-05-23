@@ -1,0 +1,16 @@
+# Cursor files
+.cursor/
+agent-transcripts/
+terminals/
+mcps/
+
+# Git
+.git/
+
+# System files
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# Logs
+*.log
