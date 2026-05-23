@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>作品集 · 构件导航</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter","system-ui","Segoe UI","Helvetica Neue","Arial","sans-serif"],
+              pixel: ["VT323","ui-monospace","monospace"],
+            },
+            keyframes: {
+              breathe: {"0%,100%":{transform:"scale(1)"},"50%":{transform:"scale(1.05)"}},
+              crumbPulse: {"0%,100%":{transform:"scale(1)"},"50%":{transform:"scale(1.12)"}},
+            },
+            animation: {
+              breathe: "breathe 3s ease-in-out infinite",
+              crumbPulse: "crumbPulse 0.35s ease-out",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      #pixel-field,#ripple-canvas,.coal-pixel { image-rendering: pixelated; image-rendering: crisp-edges; }
+      .blueprint-grid { background-color: #f6f6f4; background-image: linear-gradient(to right,rgba(0,0,0,0.055) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,0.055) 1px,transparent 1px); background-size: 24px 24px; }
+      .coal-eye-slot { position: absolute; left: 50%; bottom: 13px; transform: translateX(-50%); width: 36px; height: 14px; z-index: 10; }
+      .coal-eyes { display: flex; align-items: flex-end; justify-content: center; gap: 7px; width: 100%; height: 100%; }
+      body.coal-seq-eyes .coal-eyes { animation: coalEyeBob 0.52s ease-in-out infinite alternate; }
+      @keyframes coalEyeBob { 0%{transform:translateY(0)} 100%{transform:translateY(-8px)} }
+      body.coal-seq-eyes .coal-eye-left { animation: coalEyeJitter 0.42s ease-in-out infinite alternate; }
+      body.coal-seq-eyes .coal-eye-right { animation: coalEyeJitter 0.42s ease-in-out infinite alternate-reverse; }
+      @keyframes coalEyeJitter { 0%{transform:translateY(0)} 100%{transform:translateY(-5px)} }
+      .coal-face-shell { transition: opacity 0.35s ease, transform 0.22s cubic-bezier(0.34,1.4,0.64,1); }
+      body.coal-seq-pulse .coal-face-shell { animation: coalPulse 220ms cubic-bezier(0.45,0,0.55,1) both; }
+      @keyframes coalPulse { 0%{transform:scale(1)} 42%{transform:scale(0.84)} 100%{transform:scale(1)} }
+      body.coal-exploding .coal-face-shell { opacity: 0; transform: scale(0.4); pointer-events: none; }
+      body.coal-sequence .coal-face.animate-breathe { animation-play-state: paused; }
+      body.coal-seq-appear .coal-face-shell { transform: scale(1); animation: coalBallFadeIn 1s ease-out forwards; }
+      @keyframes coalBallFadeIn { from{opacity:0} to{opacity:1} }
+      .nav-card-inner { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 17.5rem; gap: 0; }
+      .nav-card-icon-slot { display: flex; align-items: center; justify-content: center; width: 100%; height: 5.25rem; flex-shrink: 0; }
+      .nav-card-icon { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+      .nav-card-titles { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; width: 100%; padding-top: 0.25rem; }
+      .nav-card-desc { width: 100%; text-align: center; padding-top: 0.9rem; }
+      .card-window .win-pane { transition: transform 0.45s cubic-bezier(0.4,0,0.2,1); }
+      .card-window:hover .win-pane-left,.card-window.nav-card-active .win-pane-left { transform: translateX(-6px); }
+      .card-window:hover .win-pane-right,.card-window.nav-card-active .win-pane-right { transform: translateX(6px); }
+      .card-door .door-swing { transform-origin: left center; transition: transform 0.55s cubic-bezier(0.4,0,0.2,1); }
+      .card-door:hover .door-swing,.card-door.nav-card-active .door-swing { transform: perspective(120px) rotateY(-58deg) translateX(-3px); }
+      .card-stairs .mini-coal-jump { opacity: 0; transition: opacity 0.2s ease; }
+      .card-stairs .pixel-icon { overflow: visible; }
+      .card-stairs:hover .mini-coal-jump,.card-stairs.nav-card-active .mini-coal-jump { opacity: 1; animation: stairHop 3.15s cubic-bezier(0.42,0.03,0.58,0.97) infinite; }
+      @keyframes stairHop { 0%,100%{transform:translate(2px,0)} 22%{transform:translate(13px,-16px)} 44%{transform:translate(24px,-26px)} 66%{transform:translate(36px,-34px)} 88%{transform:translate(10px,-8px)} }
+      .card-box .box-lid-hover { transform-origin: left bottom; transition: transform 0.5s cubic-bezier(0.34,1.2,0.64,1); }
+      .card-box:hover .box-lid-hover,.card-box.nav-card-active .box-lid-hover { transform: translateY(-9px) rotate(-8deg); }
+      .coal-face { border-radius: 50%; transition: border-radius 0.55s cubic-bezier(0.4,0,0.2,1),transform 0.55s cubic-bezier(0.4,0,0.2,1); box-shadow: 2px 0 0 0 #000,-2px 1px 0 0 #000,1px -2px 0 0 #000,-1px -2px 0 0 #000,3px 2px 0 0 #000,-3px -1px 0 0 #000,0 3px 0 0 #000,2px -3px 0 0 #000,-2px 3px 0 0 #111; }
+      body.header-hover .coal-face { border-radius: 6px; transition: border-radius 0.07s linear,transform 0.07s linear; }
+      body.icon-hover .coal-face { border-radius: 8px; transition: border-radius 0.55s cubic-bezier(0.4,0,0.2,1),transform 0.55s cubic-bezier(0.4,0,0.2,1); }
+
+      /* 小煤球进度条样式 */
+      .coal-ball { width: 14px; height: 14px; border-radius: 50%; transition: all 0.3s ease; box-shadow: 1px 0 0 0 rgba(0,0,0,0.15), -1px 1px 0 0 rgba(0,0,0,0.1); }
+      .coal-filled { background: #000; }
+      .coal-empty { background: #e5e5e5; box-shadow: inset 1px 0 0 0 rgba(0,0,0,0.08), inset -1px 1px 0 0 rgba(0,0,0,0.05); }
+      .coal-breathing { background: #555; animation: coalBreath 1.8s ease-in-out infinite; }
+      @keyframes coalBreath { 0%,100%{background:#444;transform:scale(1)} 50%{background:#777;transform:scale(1.08)} }
+
+      /* 小煤球充能动效 */
+      .coal-balls-container .coal-ball { opacity: 0; transform: scale(0.5); }
+      .coal-balls-container.animated .coal-ball { opacity: 1; transform: scale(1); animation: coalCharge 0.4s cubic-bezier(0.34,1.2,0.64,1) forwards; }
+      @keyframes coalCharge { 0%{opacity:0;transform:scale(0.5)} 50%{opacity:1;transform:scale(1.15)} 100%{opacity:1;transform:scale(1)} }
+
+      /* 悬停抖动效果 */
+      .coal-skill-item:hover .coal-row { animation: coalShake 0.4s ease-in-out; }
+      @keyframes coalShake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-2px) rotate(-2deg)} 40%{transform:translateX(2px) rotate(2deg)} 60%{transform:translateX(-1px) rotate(-1deg)} 80%{transform:translateX(1px) rotate(1deg)} }
+
+      /* 悬停发光效果 */
+      .coal-skill-item:hover .coal-filled { box-shadow: 0 0 6px 2px rgba(0,0,0,0.2), 1px 0 0 0 rgba(0,0,0,0.15), -1px 1px 0 0 rgba(0,0,0,0.1); }
+      .coal-mouth { transition: height 0.2s ease,opacity 0.15s ease,transform 0.2s ease; }
+      body.eating .coal-mouth { height: 10px; opacity: 1; transform: translateX(-50%) scaleY(1); }
+      .view { display: none; }
+      .view-hidden { opacity: 0; pointer-events: none; }
+      .view-visible { display: flex; opacity: 1; pointer-events: auto; }
+      .box-lid-top { transition: transform 1s cubic-bezier(0.4,0,0.2,1); }
+      .box-lid-bottom { transition: transform 1s cubic-bezier(0.4,0,0.2,1); }
+      .detail-box-ready .box-lid-top { transform: translateY(-42%); }
+      .detail-box-ready .box-lid-bottom { transform: translateY(42%); }
+      @keyframes elevatorUp { from{transform:translateY(100vh)} to{transform:translateY(0)} }
+      .elevator-enter .elevator-panel { animation: elevatorUp 0.55s cubic-bezier(0.22,1,0.36,1) both; }
+      .door-leaf { transform-origin: left center; transition: transform 1.1s cubic-bezier(0.4,0,0.2,1); }
+      .door-leaf-right { transform-origin: right center; }
+      .detail-door-ready .door-leaf-left { transform: perspective(420px) rotateY(-52deg); }
+      .detail-door-ready .door-leaf-right { transform: perspective(420px) rotateY(52deg); }
+      .door-light { opacity: 0; transition: opacity 1s ease 0.35s; }
+      .detail-door-ready .door-light { opacity: 1; }
+      #sidebar-other { transition: transform 0.45s cubic-bezier(0.4,0,0.2,1); }
+      #sidebar-other.open { transform: translateX(0); }
+      .pixel-icon:focus-visible { outline: 1px solid #000; outline-offset: 4px; }
+      .nav-card { transition: background-color 0.2s ease; }
+      .nav-card:hover { background-color: rgb(250 250 250); }
+      #coal-hit:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+      /* DOOR detail: masonry */
+      .masonry-grid { columns: 2 160px; column-gap: 12px; }
+      .masonry-item { break-inside: avoid; margin-bottom: 12px; display: block; }
+      .masonry-item img { width: 100%; display: block; border: 1px solid #000; }
+      .pixel-arrow-left { display: inline-block; width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid #000; margin-right: 6px; vertical-align: middle; }
+      .pixel-arrow-left::before { content: ''; display: block; width: 5px; height: 1px; background: #000; margin-top: 1px; }
+      .door-panel { transition: opacity 0.3s ease; }
+      .proj-item { transition: background-color 0.15s ease; }
+      .proj-item:hover { background-color: rgb(245 245 245); }
+      .proj-item.active { border-top-color: #000 !important; }
+      .proj-item.active p:first-child { color: #000; }
+      .proj-item.active p:nth-child(2) { font-weight: 600; }
+      
+      /* 小煤球呼吸动画 */
+      @keyframes breatheCoal {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+      }
+      .animate-breatheCoal {
+        animation: breatheCoal 2s ease-in-out infinite;
+      }
+      
+      /* 拍一拍动画 - 眼镜掉落消失 */
+      @keyframes glasses-fall {
+        0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+        20% { transform: translateY(-8px) rotate(-5deg); }
+        40% { transform: translateY(10px) rotate(8deg); }
+        60% { transform: translateY(25px) rotate(-12deg); opacity: 0.7; }
+        80% { transform: translateY(45px) rotate(15deg); opacity: 0.3; }
+        100% { transform: translateY(70px) rotate(20deg); opacity: 0; }
+      }
+      .animate-tap .coal-glasses {
+        animation: glasses-fall 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+      }
+      .animate-tap .coal-glasses::after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        width: 2px;
+        height: 0;
+        background: white;
+        animation: glasses-string-fall 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+      }
+      @keyframes glasses-string-fall {
+        0%, 40% { height: 0; opacity: 1; }
+        100% { height: 30px; opacity: 0; }
+      }
+
+      /* 眼镜重新出现动画 */
+      @keyframes glasses-appear {
+        0% { transform: translateY(-30px) rotate(-15deg); opacity: 0; }
+        30% { transform: translateY(5px) rotate(5deg); opacity: 1; }
+        50% { transform: translateY(-3px) rotate(-2deg); opacity: 1; }
+        70% { transform: translateY(2px) rotate(1deg); opacity: 1; }
+        100% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      }
+      .coal-glasses.returning {
+        animation: glasses-appear 0.8s cubic-bezier(0.34, 1.2, 0.64, 1) forwards;
+      }
+      
+      /* 想一想动画 - 上下浮动，眼睛变圆点 */
+      @keyframes think-float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px); }
+      }
+      .animate-thinkCoal .coal-body {
+        animation: think-float 1s ease-in-out infinite;
+      }
+      .animate-thinkCoal .coal-eye-left,
+      .animate-thinkCoal .coal-eye-right {
+        border-radius: 50% !important;
+      }
+      .animate-thinkCoal .coal-eye-left > div,
+      .animate-thinkCoal .coal-eye-right > div {
+        width: 5px !important;
+        height: 5px !important;
+      }
+      
+      /* 乐一乐动画 - 弹跳，嘴巴微笑 */
+      @keyframes happy-bounceCoal {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
+      }
+      .animate-happyCoal .coal-body {
+        animation: happy-bounceCoal 0.4s ease-in-out infinite;
+      }
+      .animate-happyCoal .coal-mouth {
+        height: 4px !important;
+        width: 10px !important;
+        border-radius: 0 0 10px 10px !important;
+      }
+
+      /* ===== BOX 页面 - 城市摄影地点轴样式 ===== */
+      #city-tabs {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      #city-tabs::-webkit-scrollbar {
+        display: none;
+      }
+      .city-tab {
+        padding: 6px 14px;
+        border: 1px solid rgba(255,255,255,0.25);
+        background: transparent;
+        color: rgba(255,255,255,0.5);
+        font-family: 'JetBrains Mono', 'Fira Code', monospace;
+        font-size: 12px;
+        letter-spacing: 0.05em;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        line-height: 1.2;
+      }
+      .city-tab .zh {
+        font-family: 'Inter', sans-serif;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .city-tab .en {
+        font-family: 'Press Start 2P', 'Courier New', monospace;
+        font-size: 7px;
+        color: rgba(255,255,255,0.35);
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        margin-top: 2px;
+      }
+      .city-tab:hover {
+        border-color: rgba(255,255,255,0.5);
+        color: rgba(255,255,255,0.85);
+      }
+      .city-tab:hover .en {
+        color: rgba(255,255,255,0.55);
+      }
+      .city-tab.active {
+        background: #fff;
+        border-color: #fff;
+        color: #000;
+      }
+      .city-tab.active .en {
+        color: rgba(0,0,0,0.5);
+      }
+      .city-tab.home {
+        border-color: rgba(255,255,255,0.4);
+        color: rgba(255,255,255,0.7);
+      }
+      .city-tab.home.active {
+        background: #fff;
+        border-color: #fff;
+        color: #000;
+      }
+
+      .photo-card {
+        position: relative;
+        aspect-ratio: 4/3;
+        overflow: hidden;
+        cursor: pointer;
+        background: #111;
+        transition: transform 0.3s ease;
+      }
+      .photo-card:hover {
+        transform: scale(1.03);
+      }
+      .photo-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .photo-card .city-tag {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 8px 10px;
+        background: linear-gradient(transparent, rgba(0,0,0,0.95));
+        color: white;
+        font-family: 'Inter', sans-serif;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      .photo-card .city-tag .zh {
+        font-family: 'Inter', sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .photo-card .city-tag .en {
+        font-family: 'Press Start 2P', 'Courier New', monospace;
+        font-size: 8px;
+        text-transform: uppercase;
+        opacity: 0.7;
+        margin-top: 2px;
+      }
+      .photo-card:hover .city-tag {
+        opacity: 1;
+      }
+      .photo-card .photo-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px dashed rgba(255,255,255,0.15);
+        color: rgba(255,255,255,0.2);
+        font-family: 'VT323', monospace;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body class="blueprint-grid text-black antialiased font-sans" style="min-height: 100vh;">
+    <canvas id="ripple-canvas" class="fixed inset-0 z-[5] pointer-events-none opacity-0 transition-opacity duration-500" aria-hidden="true"></canvas>
+    <canvas id="pixel-field" class="fixed inset-0 z-[12] pointer-events-none" aria-hidden="true"></canvas>
+
+    <!-- 堆积残骸按钮 -->
+    <button type="button" id="brick-pile-hit" class="fixed left-1/2 -translate-x-1/2 bottom-2 z-[25] w-[min(240px,52vw)] h-14 md:h-16 cursor-pointer bg-transparent border-0" aria-label="堆积块：灵感和草图 — 摄影与手稿" title="堆积块 · Brain Dump"></button>
+    <p class="fixed left-1/2 -translate-x-1/2 bottom-[58px] md:bottom-[66px] z-[24] text-[10px] pointer-events-none select-none text-neutral-400">
+      <span class="font-sans text-[9px] tracking-wide">堆积块</span>
+      <span class="font-pixel text-[10px] uppercase tracking-[0.28em]"> · BRAIN DUMP</span>
+    </p>
+
+    <div id="app" class="relative z-20 flex flex-col min-h-screen bg-transparent">
+        <header id="site-header" class="site-header shrink-0 flex items-center justify-between border-b border-black px-4 py-3 md:px-8 text-[12px] md:text-sm uppercase tracking-[0.2em] font-pixel">
+          <span class="font-medium">Portfolio</span>
+          <button type="button" id="btn-back" class="hidden border border-black text-black px-3 py-1 font-pixel text-xs hover:bg-black hover:text-white transition-colors tracking-[0.15em]">返回</button>
+          <span class="text-neutral-500 font-sans text-[11px] tracking-normal">2026</span>
+        </header>
+      <main id="stage" class="flex-1 relative flex flex-col">
+
+        <!-- 首页 -->
+        <section id="view-home" class="view view-visible flex flex-col items-center justify-center flex-1 px-4 py-10 md:py-14 overflow-hidden">
+          <div class="mb-8 md:mb-12 w-full max-w-[100vw] overflow-x-auto overflow-y-hidden px-3 [-webkit-overflow-scrolling:touch]">
+            <p class="font-pixel text-[clamp(11px,1.85vw,17px)] text-neutral-800 whitespace-nowrap tracking-wide text-center min-w-max mx-auto px-2">Architecture is the learned, correct and magnificent game of forms assembled in the light.——Le Corbusier</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 w-full max-w-5xl">
+            <div class="pixel-nav-item nav-card card-window border border-black bg-white/95 backdrop-blur-[2px] px-5 py-6 text-center" data-project-hover="window">
+              <div class="nav-card-inner">
+                <div class="nav-card-icon-slot">
+                  <button type="button" class="pixel-icon flex h-[52px] w-[52px] items-center justify-center border-0 bg-transparent p-0 focus:outline-none" data-project="window" aria-label="界面 · WINDOW · 科研笔记">
+                    <span class="relative flex h-[52px] w-[52px] items-center justify-center"><span class="w-[42px] h-[42px] border-2 border-black bg-neutral-100"></span><span class="win-pane win-pane-left absolute left-[5px] top-[5px] bottom-[5px] w-[calc(50%-8px)] border border-black bg-neutral-700"></span><span class="win-pane win-pane-right absolute right-[5px] top-[5px] bottom-[5px] w-[calc(50%-8px)] border border-black bg-neutral-700"></span></span>
+                  </button>
+                </div>
+                <div class="nav-card-titles"><span class="font-pixel text-xl md:text-[22px] leading-none tracking-wide">WINDOW</span><span class="font-sans text-sm font-medium leading-snug text-black text-center w-full">窗 · 「界面」</span></div>
+                <p class="nav-card-desc font-sans text-[11px] md:text-xs leading-relaxed text-neutral-600">我的形象切片机</p>
+                <p class="font-pixel text-[9px] text-neutral-400 tracking-wider">The Persona Slicer</p>
+              </div>
+            </div>
+            <div class="pixel-nav-item nav-card card-door border border-black bg-white/95 backdrop-blur-[2px] px-5 py-6 text-center" data-project-hover="door">
+              <div class="nav-card-inner">
+                <div class="nav-card-icon-slot">
+                  <button type="button" class="pixel-icon flex h-[52px] w-[52px] items-center justify-center border-0 bg-transparent p-0 focus:outline-none" data-project="door" aria-label="档案 · DOOR · 五个作品">
+                    <span class="relative flex h-[52px] w-[52px] items-center justify-center"><span class="w-[40px] h-[40px] border-2 border-black bg-white"></span><span class="door-swing absolute w-[26px] h-[26px] z-10 border border-black bg-black"></span></span>
+                  </button>
+                </div>
+                <div class="nav-card-titles"><span class="font-pixel text-xl md:text-[22px] leading-none tracking-wide">DOOR</span><span class="font-sans text-sm font-medium leading-snug text-black text-center w-full">门 · 「档案」</span></div>
+                <p class="nav-card-desc font-sans text-[11px] md:text-xs leading-relaxed text-neutral-600">作品集成长手账</p>
+                <p class="font-pixel text-[9px] text-neutral-400 tracking-wider">The Portfolio</p>
+              </div>
+            </div>
+            <div class="pixel-nav-item nav-card card-stairs border border-black bg-white/95 backdrop-blur-[2px] px-5 py-6 text-center" data-project-hover="stairs">
+              <div class="nav-card-inner">
+                <div class="nav-card-icon-slot">
+                  <button type="button" class="pixel-icon card-stairs-btn relative flex h-[52px] w-[52px] items-center justify-center border-0 bg-transparent p-0 focus:outline-none" data-project="stairs" aria-label="履迹 · STAIRS · 竞赛与经历">
+                    <svg width="46" height="44" viewBox="0 0 46 44" class="block text-black" aria-hidden="true"><path fill="currentColor" d="M4 40h10v-8H4v8zm12-10h10V18H16v12zm12-14h10V6H28v10z"/></svg>
+                    <span class="mini-coal-jump pointer-events-none absolute bottom-[4px] left-[3px] h-[9px] w-[9px] rounded-full bg-black shadow-[0_0_0_1px_rgba(255,255,255,0.35)]"></span>
+                  </button>
+                </div>
+                <div class="nav-card-titles"><span class="font-pixel text-xl md:text-[22px] leading-none tracking-wide">STAIRS</span><span class="font-sans text-sm font-medium leading-snug text-black text-center w-full">梯 · 「履迹」</span></div>
+                <p class="nav-card-desc font-sans text-[11px] md:text-xs leading-relaxed text-neutral-600">竞赛实践通关录</p>
+                <p class="font-pixel text-[9px] text-neutral-400 tracking-wider">The Competitions</p>
+              </div>
+            </div>
+            <div class="pixel-nav-item nav-card card-box border border-black bg-white/95 backdrop-blur-[2px] px-5 py-6 text-center sm:col-span-2 lg:col-span-1" data-project-hover="box">
+              <div class="nav-card-inner">
+                <div class="nav-card-icon-slot">
+                  <button type="button" class="pixel-icon flex h-[52px] w-[52px] items-center justify-center border-0 bg-transparent p-0 focus:outline-none" data-project="box" aria-label="拾遗 · BOX · 摄影与札记">
+                    <span class="relative flex h-[52px] w-[52px] items-center justify-center border-2 border-black bg-white"><span class="box-lid-hover absolute -top-[6px] left-[-4px] right-[-4px] z-10 h-[9px] bg-black"></span><span class="absolute inset-[9px] border border-neutral-400"></span></span>
+                  </button>
+                </div>
+                <div class="nav-card-titles"><span class="font-pixel text-xl md:text-[22px] leading-none tracking-wide">BOX</span><span class="font-sans text-sm font-medium leading-snug text-black text-center w-full">盒 · 「拾遗」</span></div>
+                <p class="nav-card-desc font-sans text-[11px] md:text-xs leading-relaxed text-neutral-600">生活碎片收容地</p>
+                <p class="font-pixel text-[9px] text-neutral-400 tracking-wider">The Fragment Archive</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 详情：盒子 - 城市摄影地点轴 -->
+        <section id="view-box" class="view view-hidden flex flex-col items-center flex-1 w-full bg-black min-h-0">
+          <!-- 顶部：返回按钮 + 标题 -->
+          <div class="w-full px-4 pt-2 pb-2 flex justify-between items-center">
+            <button type="button" id="box-back-btn" class="flex items-center gap-1 border border-white/30 text-white/50 px-3 py-1 text-xs font-pixel hover:border-white hover:text-white transition-colors tracking-[0.15em]" data-back-btn>
+              <span class="pixel-arrow-left"></span>返回首页
+            </button>
+            <span class="font-pixel text-xs text-white/50 tracking-widest">BOX · 「拾遗」</span>
+            <div class="w-20"></div>
+          </div>
+
+          <!-- 城市地点轴标签 -->
+          <div class="w-full px-4 pb-2 overflow-x-auto">
+            <div id="city-tabs" class="flex gap-2 min-w-max justify-center">
+            </div>
+          </div>
+
+          <!-- 照片展示区 -->
+          <div class="w-full flex-1 px-4 pb-8">
+            <div id="photo-gallery" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-w-6xl mx-auto">
+              <!-- 照片卡片将由JS生成 -->
+            </div>
+          </div>
+
+          <!-- 照片全屏模态框 -->
+          <div id="photo-modal" class="fixed inset-0 bg-black/95 z-[100] hidden items-center justify-center">
+            <button type="button" id="modal-close" class="absolute top-4 right-6 text-neutral-500 hover:text-white text-4xl z-10">&times;</button>
+            <img id="modal-image" src="" alt="" class="max-w-[90vw] max-h-[85vh] object-contain cursor-grab" />
+            <div id="modal-caption" class="absolute bottom-16 left-1/2 -translate-x-1/2 text-white/70 text-xs font-mono tracking-widest"></div>
+            <p class="absolute bottom-4 left-1/2 -translate-x-1/2 text-neutral-500 text-xs font-mono">SCROLL TO ZOOM · DRAG TO MOVE</p>
+          </div>
+        </section>
+
+        <!-- 详情：窗户 -->
+        <section id="view-window" class="view view-hidden flex-col items-center flex-1 px-4 md:px-8 py-8 relative z-10 min-h-0">
+          <!-- 顶部：像素箭头返回 + 标题 -->
+          <div class="w-full max-w-4xl mx-auto mb-8">
+            <button type="button" id="window-back-btn" class="flex items-center gap-1 border border-black bg-white px-3 py-1.5 text-xs font-pixel hover:bg-black hover:text-white transition-colors tracking-[0.15em] mb-6">
+              <span class="pixel-arrow-left"></span>返回首页
+            </button>
+            <div class="flex items-center gap-3 mb-4">
+              <span class="font-sans text-xs text-neutral-400 tracking-[0.3em]">WINDOW · 「界面」</span>
+            </div>
+            <h2 class="font-sans text-2xl md:text-3xl font-semibold text-black mb-1 tracking-wide">关于我</h2>
+            <p class="font-mono text-xs text-neutral-400 tracking-[0.25em]">ABOUT ME · PIXEL PROFILE</p>
+          </div>
+
+          <div class="w-full max-w-4xl mx-auto space-y-8">
+
+            <!-- System Core 身份卡片 -->
+            <div class="border border-black bg-white p-5 md:p-6">
+              <div class="flex items-start gap-6">
+                <!-- 头像占位 -->
+                <div class="shrink-0">
+                  <div class="w-28 h-28 md:w-36 md:h-36 border-2 border-black flex items-center justify-center bg-neutral-50 overflow-hidden">
+                    <img src="images/profile.jpg" alt="Profile Photo" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="hidden flex-col items-center justify-center gap-1">
+                      <span class="font-pixel text-xs text-neutral-400">PHOTO</span>
+                      <span class="font-pixel text-[8px] text-neutral-400">profile.jpg</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-3 pb-2 border-b border-black">
+                    <span class="font-pixel text-xs text-neutral-400 tracking-widest">▸ System Core</span>
+                  </div>
+                  <div class="grid grid-cols-1 gap-x-8 gap-y-2 font-sans text-[12px] leading-relaxed">
+                    <div><span class="text-neutral-500">User:</span> <span class="text-black font-medium">王方圆 (Wang Fangyuan)</span></div>
+                    <div><span class="text-neutral-500">Identity:</span> <span class="text-black font-medium">中共党员</span></div>
+                    <div><span class="text-neutral-500">Major:</span> <span class="text-black">建筑学</span></div>
+                    <div><span class="text-neutral-500">School:</span> <span class="text-black">山东建筑大学 (本科) | 同济大学 (硕士)</span></div>
+                    <div><span class="text-neutral-500">Email:</span> <span class="text-black">15265028905@163.com</span></div>
+                    <div class="mt-3 pt-3 border-t border-dashed border-neutral-300 flex items-center gap-2">
+                      <div class="w-8 h-8 border border-black flex items-center justify-center bg-black shrink-0">
+                        <span class="font-pixel text-[8px] text-white">ENTJ</span>
+                      </div>
+                      <span class="text-neutral-500">MBTI:</span> <span class="text-black">具有战略性思维与高效执行力，善于统筹资源、制定计划、组织团队、易于沟通。</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 01. ALTITUDE 高度 -->
+            <div class="border border-black bg-white p-5 md:p-6">
+              <div class="flex items-center gap-2 mb-4 pb-3 border-b border-black">
+                <span class="font-pixel text-lg text-black">▲</span>
+                <span class="font-sans text-sm text-black font-medium tracking-[0.15em]">01. ALTITUDE</span>
+                <span class="font-sans text-xs text-neutral-400">[ 高度 ]</span>
+                <span class="font-sans text-xs text-neutral-500">· 本科经历</span>
+                <span class="font-mono text-[10px] text-neutral-300">(Undergraduate Experience)</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                  <div class="font-sans text-[12px] space-y-2">
+                    <div><span class="text-neutral-500">GPA:</span> <span class="text-black font-medium">87.46 / 100</span> <span class="text-neutral-400">(排名 3 / 154)</span></div>
+                    <div class="grid grid-cols-2 gap-x-4">
+                      <div><span class="text-neutral-500">校一等奖学金</span> <span class="text-black">(连续3年)</span></div>
+                      <div><span class="text-neutral-500">企业专项奖学金</span></div>
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-dashed border-neutral-200">
+                    <p class="font-pixel text-[10px] text-neutral-400 tracking-widest mb-2">荣誉</p>
+                    <div class="font-sans text-[11px] text-neutral-600 space-y-1">
+                      <div>o 优秀学生</div>
+                      <div>o 优秀学生标兵</div>
+                      <div>o 优秀团员</div>
+                      <div>o 优秀朋辈导师</div>
+                      <div>o 优秀学生干部</div>
+                      <div>o 优秀学生干部标兵</div>
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-dashed border-neutral-200">
+                    <p class="font-pixel text-[10px] text-neutral-400 tracking-widest mb-2">KEY COURSES</p>
+                    <div class="font-sans text-[11px] text-neutral-600 space-y-1">
+                      <div>o 建筑物理 <span class="text-black font-medium">96分</span></div>
+                      <div>o 历史建筑保护设计 <span class="text-black font-medium">92分</span></div>
+                      <div>o 建筑遗产保护概论 <span class="text-black font-medium">94分</span></div>
+                      <div>o 中国古典园林解析 <span class="text-black font-medium">94分</span></div>
+                      <div>o 建筑设计 <span class="text-black font-medium">91.5分</span></div>
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-dashed border-neutral-200">
+                    <p class="font-pixel text-[10px] text-neutral-400 tracking-widest mb-2">ENGLISH</p>
+                    <div class="font-sans text-[11px] text-neutral-600">
+                      CET-4 <span class="text-black font-medium">499</span> | CET-6 <span class="text-black font-medium">444</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="pt-4 md:pt-0 md:border-l md:border-dashed md:border-neutral-300 md:pl-6">
+                  <p class="font-pixel text-[10px] text-neutral-400 tracking-widest mb-3">SOFTWARE ARSENAL</p>
+                  <div class="font-mono text-[11px] space-y-3 coal-balls-container" data-animated="false">
+                    <!-- Photoshop - 95% -->
+                    <div class="coal-skill-item group">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-neutral-600">Photoshop (Ps): 95%</span>
+                      </div>
+                      <div class="coal-row flex gap-1">
+                        <div class="coal-ball coal-filled" data-delay="0"></div>
+                        <div class="coal-ball coal-filled" data-delay="1"></div>
+                        <div class="coal-ball coal-filled" data-delay="2"></div>
+                        <div class="coal-ball coal-filled" data-delay="3"></div>
+                        <div class="coal-ball coal-filled" data-delay="4"></div>
+                        <div class="coal-ball coal-filled" data-delay="5"></div>
+                        <div class="coal-ball coal-filled" data-delay="6"></div>
+                        <div class="coal-ball coal-filled" data-delay="7"></div>
+                        <div class="coal-ball coal-filled" data-delay="8"></div>
+                        <div class="coal-ball coal-breathing" data-delay="9"></div>
+                      </div>
+                    </div>
+                    <!-- Illustrator - 95% -->
+                    <div class="coal-skill-item group">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-neutral-600">Illustrator (Ai): 95%</span>
+                      </div>
+                      <div class="coal-row flex gap-1">
+                        <div class="coal-ball coal-filled" data-delay="0"></div>
+                        <div class="coal-ball coal-filled" data-delay="1"></div>
+                        <div class="coal-ball coal-filled" data-delay="2"></div>
+                        <div class="coal-ball coal-filled" data-delay="3"></div>
+                        <div class="coal-ball coal-filled" data-delay="4"></div>
+                        <div class="coal-ball coal-filled" data-delay="5"></div>
+                        <div class="coal-ball coal-filled" data-delay="6"></div>
+                        <div class="coal-ball coal-filled" data-delay="7"></div>
+                        <div class="coal-ball coal-filled" data-delay="8"></div>
+                        <div class="coal-ball coal-breathing" data-delay="9"></div>
+                      </div>
+                    </div>
+                    <!-- InDesign - 95% -->
+                    <div class="coal-skill-item group">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-neutral-600">InDesign (Id): 95%</span>
+                      </div>
+                      <div class="coal-row flex gap-1">
+                        <div class="coal-ball coal-filled" data-delay="0"></div>
+                        <div class="coal-ball coal-filled" data-delay="1"></div>
+                        <div class="coal-ball coal-filled" data-delay="2"></div>
+                        <div class="coal-ball coal-filled" data-delay="3"></div>
+                        <div class="coal-ball coal-filled" data-delay="4"></div>
+                        <div class="coal-ball coal-filled" data-delay="5"></div>
+                        <div class="coal-ball coal-filled" data-delay="6"></div>
+                        <div class="coal-ball coal-filled" data-delay="7"></div>
+                        <div class="coal-ball coal-filled" data-delay="8"></div>
+                        <div class="coal-ball coal-breathing" data-delay="9"></div>
+                      </div>
+                    </div>
+                    <!-- Rhino - 85% -->
+                    <div class="coal-skill-item group">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-neutral-600">Rhino: 85%</span>
+                      </div>
+                      <div class="coal-row flex gap-1">
+                        <div class="coal-ball coal-filled" data-delay="0"></div>
+                        <div class="coal-ball coal-filled" data-delay="1"></div>
+                        <div class="coal-ball coal-filled" data-delay="2"></div>
+                        <div class="coal-ball coal-filled" data-delay="3"></div>
+                        <div class="coal-ball coal-filled" data-delay="4"></div>
+                        <div class="coal-ball coal-filled" data-delay="5"></div>
+                        <div class="coal-ball coal-filled" data-delay="6"></div>
+                        <div class="coal-ball coal-filled" data-delay="7"></div>
+                        <div class="coal-ball coal-breathing" data-delay="8"></div>
+                        <div class="coal-ball coal-breathing" data-delay="9"></div>
+                      </div>
+                    </div>
+                    <!-- D5 Render - 85% -->
+                    <div class="coal-skill-item group">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-neutral-600">D5 Render: 85%</span>
+                      </div>
+                      <div class="coal-row flex gap-1">
+                        <div class="coal-ball coal-filled" data-delay="0"></div>
+                        <div class="coal-ball coal-filled" data-delay="1"></div>
+                        <div class="coal-ball coal-filled" data-delay="2"></div>
+                        <div class="coal-ball coal-filled" data-delay="3"></div>
+                        <div class="coal-ball coal-filled" data-delay="4"></div>
+                        <div class="coal-ball coal-filled" data-delay="5"></div>
+                        <div class="coal-ball coal-filled" data-delay="6"></div>
+                        <div class="coal-ball coal-filled" data-delay="7"></div>
+                        <div class="coal-ball coal-breathing" data-delay="8"></div>
+                        <div class="coal-ball coal-breathing" data-delay="9"></div>
+                      </div>
+                    </div>
+                    <!-- Vray - 85% -->
+                    <div class="coal-skill-item group">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-neutral-600">Vray: 85%</span>
+                      </div>
+                      <div class="coal-row flex gap-1">
+                        <div class="coal-ball coal-filled" data-delay="0"></div>
+                        <div class="coal-ball coal-filled" data-delay="1"></div>
+                        <div class="coal-ball coal-filled" data-delay="2"></div>
+                        <div class="coal-ball coal-filled" data-delay="3"></div>
+                        <div class="coal-ball coal-filled" data-delay="4"></div>
+                        <div class="coal-ball coal-filled" data-delay="5"></div>
+                        <div class="coal-ball coal-filled" data-delay="6"></div>
+                        <div class="coal-ball coal-breathing" data-delay="7"></div>
+                        <div class="coal-ball coal-breathing" data-delay="8"></div>
+                        <div class="coal-ball coal-breathing" data-delay="9"></div>
+                      </div>
+                    </div>
+                    <!-- AI Tools - 80% -->
+                    <div class="coal-skill-item group">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-neutral-600">AI Tools (ChatGPT/Cursor/Gemini): 80%</span>
+                      </div>
+                      <div class="coal-row flex gap-1">
+                        <div class="coal-ball coal-filled" data-delay="0"></div>
+                        <div class="coal-ball coal-filled" data-delay="1"></div>
+                        <div class="coal-ball coal-filled" data-delay="2"></div>
+                        <div class="coal-ball coal-filled" data-delay="3"></div>
+                        <div class="coal-ball coal-filled" data-delay="4"></div>
+                        <div class="coal-ball coal-filled" data-delay="5"></div>
+                        <div class="coal-ball coal-filled" data-delay="6"></div>
+                        <div class="coal-ball coal-filled" data-delay="7"></div>
+                        <div class="coal-ball coal-breathing" data-delay="8"></div>
+                        <div class="coal-ball coal-breathing" data-delay="9"></div>
+                      </div>
+                    </div>
+                    <!-- Grasshopper - 30% -->
+                    <div class="coal-skill-item group">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-neutral-600">Grasshopper: 30%</span>
+                      </div>
+                      <div class="coal-row flex gap-1">
+                        <div class="coal-ball coal-filled" data-delay="0"></div>
+                        <div class="coal-ball coal-filled" data-delay="1"></div>
+                        <div class="coal-ball coal-filled" data-delay="2"></div>
+                        <div class="coal-ball coal-breathing" data-delay="3"></div>
+                        <div class="coal-ball coal-breathing" data-delay="4"></div>
+                        <div class="coal-ball coal-breathing" data-delay="5"></div>
+                        <div class="coal-ball coal-breathing" data-delay="6"></div>
+                        <div class="coal-ball coal-breathing" data-delay="7"></div>
+                        <div class="coal-ball coal-breathing" data-delay="8"></div>
+                        <div class="coal-ball coal-breathing" data-delay="9"></div>
+                      </div>
+                    </div>
+                    <!-- GIS - 20% -->
+                    <div class="coal-skill-item group">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-neutral-600">GIS: 20%</span>
+                      </div>
+                      <div class="coal-row flex gap-1">
+                        <div class="coal-ball coal-filled" data-delay="0"></div>
+                        <div class="coal-ball coal-filled" data-delay="1"></div>
+                        <div class="coal-ball coal-breathing" data-delay="2"></div>
+                        <div class="coal-ball coal-breathing" data-delay="3"></div>
+                        <div class="coal-ball coal-breathing" data-delay="4"></div>
+                        <div class="coal-ball coal-breathing" data-delay="5"></div>
+                        <div class="coal-ball coal-breathing" data-delay="6"></div>
+                        <div class="coal-ball coal-breathing" data-delay="7"></div>
+                        <div class="coal-ball coal-breathing" data-delay="8"></div>
+                        <div class="coal-ball coal-breathing" data-delay="9"></div>
+                      </div>
+                    </div>
+                    <!-- GIS - 20% -->
+                    <div class="coal-skill-item group">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-neutral-600">GIS: 20%</span>
+                      </div>
+                      <div class="coal-row flex gap-1">
+                        <div class="coal-ball coal-filled" data-delay="0"></div>
+                        <div class="coal-ball coal-filled" data-delay="1"></div>
+                        <div class="coal-ball coal-breathing" data-delay="2"></div>
+                        <div class="coal-ball coal-breathing" data-delay="3"></div>
+                        <div class="coal-ball coal-breathing" data-delay="4"></div>
+                        <div class="coal-ball coal-breathing" data-delay="5"></div>
+                        <div class="coal-ball coal-breathing" data-delay="6"></div>
+                        <div class="coal-ball coal-breathing" data-delay="7"></div>
+                        <div class="coal-ball coal-breathing" data-delay="8"></div>
+                        <div class="coal-ball coal-breathing" data-delay="9"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 02. DEPTH 深度 -->
+            <div class="border border-black bg-white p-5 md:p-6">
+              <div class="flex items-center gap-2 mb-4 pb-3 border-b border-black flex-wrap">
+                <span class="font-pixel text-lg text-black">▣</span>
+                <span class="font-sans text-sm text-black font-medium tracking-[0.15em]">02. DEPTH</span>
+                <span class="font-sans text-xs text-neutral-400">[ 深度 ]</span>
+                <span class="font-sans text-xs text-neutral-500">· 竞赛科研</span>
+                <span class="font-mono text-[10px] text-neutral-300">(Competition &amp; Research)</span>
+              </div>
+
+              <div class="space-y-5">
+                <!-- 国际荣誉提名奖 -->
+                <div class="border-l-2 border-black pl-4">
+                  <div class="flex items-start gap-2 mb-1">
+                    <div class="w-3.5 h-3.5 bg-black shrink-0 mt-0.5"></div>
+                    <span class="font-sans text-xs text-black font-medium">2024 eVolo 摩天大楼竞赛 (组长)</span>
+                  </div>
+                  <p class="font-sans text-[11px] text-neutral-500 mb-1">国际荣誉提名奖 | "Air Catcher" (捕风巨塔)</p>
+                  <p class="font-sans text-[11px] text-neutral-600">聚焦空气污染，运用 Rhino/GH 构建喇叭形体单元净化空气。全球仅 16 组获奖。</p>
+                </div>
+                <!-- 入围奖 -->
+                <div class="border-l-2 border-neutral-600 pl-4">
+                  <div class="flex items-start gap-2 mb-1">
+                    <div class="w-3.5 h-3.5 bg-neutral-500 shrink-0 mt-0.5"></div>
+                    <span class="font-sans text-xs text-black font-medium">2024 台达杯国际太阳能建筑设计竞赛 (组长)</span>
+                  </div>
+                  <p class="font-sans text-[11px] text-neutral-500 mb-1">入围奖 | "Water-Resilient Rural Design" (乡村韧性)</p>
+                  <p class="font-sans text-[11px] text-neutral-600">关注乡村韧性，聚焦"三生融合"背景下的水灾防御与生态可持续设计。</p>
+                </div>
+                <!-- 国家级一等奖 -->
+                <div class="border-l-2 border-neutral-500 pl-4">
+                  <div class="flex items-start gap-2 mb-1">
+                    <div class="w-3.5 h-3.5 bg-neutral-400 shrink-0 mt-0.5"></div>
+                    <span class="font-sans text-xs text-black font-medium">全国绿色建筑竞赛 (组长)</span>
+                  </div>
+                  <p class="font-sans text-[11px] text-neutral-500 mb-1">国家级一等奖 | "Urban Living Room" (城市会客厅)</p>
+                  <p class="font-sans text-[11px] text-neutral-600">大三课设，利用 Butterfly 进行风环境分析，结合 X 型结构与可呼吸表皮。</p>
+                </div>
+                <!-- Top 100 -->
+                <div class="border-l-2 border-neutral-500 pl-4">
+                  <div class="flex items-start gap-2 mb-1">
+                    <div class="w-3.5 h-3.5 bg-neutral-400 shrink-0 mt-0.5"></div>
+                    <span class="font-sans text-xs text-black font-medium">2022 东南·中国建筑新人赛 (个人)</span>
+                  </div>
+                  <p class="font-sans text-[11px] text-neutral-500 mb-1">Top 100 | "Box & Hole" (盒中盒)</p>
+                  <p class="font-sans text-[11px] text-neutral-600">大一下学期课设，采用"盒中盒"理念完成建筑师工作室设计。</p>
+                </div>
+                <!-- NCDA -->
+                <div class="border-l-2 border-neutral-500 pl-4">
+                  <div class="flex items-start gap-2 mb-1">
+                    <div class="w-3.5 h-3.5 bg-neutral-400 shrink-0 mt-0.5"></div>
+                    <span class="font-sans text-xs text-black font-medium">NCDA 未来设计师·全国高校数字艺术设计大赛 (组长)</span>
+                  </div>
+                  <p class="font-sans text-[11px] text-neutral-500 mb-1">国家级一等奖 | "Lao She IP Design" (老舍 IP)</p>
+                  <p class="font-sans text-[11px] text-neutral-600">设计老舍文化 IP 形象，活化济南历史建筑和文旅线路，塑造济南城市形象。</p>
+                </div>
+                <!-- 园冶杯 -->
+                <div class="border-l-2 border-neutral-400 pl-4">
+                  <div class="flex items-start gap-2 mb-1">
+                    <div class="w-3.5 h-3.5 bg-neutral-300 shrink-0 mt-0.5"></div>
+                    <span class="font-sans text-xs text-black font-medium">园冶杯大学生国际竞赛 (组长)</span>
+                  </div>
+                  <p class="font-sans text-[11px] text-neutral-500 mb-1">国家级三等奖 | "Spring Museum" (泉水博物馆)</p>
+                  <p class="font-sans text-[11px] text-neutral-600">大三课设，提取济南传统院落形态，转译地域建筑，营造泉水文化场所精神。</p>
+                </div>
+                <!-- 发展中国家展 -->
+                <div class="border-l-2 border-neutral-400 pl-4">
+                  <div class="flex items-start gap-2 mb-1">
+                    <div class="w-3.5 h-3.5 bg-neutral-300 shrink-0 mt-0.5"></div>
+                    <span class="font-sans text-xs text-black font-medium">发展中国家建筑设计大展 (个人)</span>
+                  </div>
+                  <p class="font-sans text-[11px] text-neutral-500 mb-1">国家级铜奖 | "Bamboo & Gate"</p>
+                  <p class="font-sans text-[11px] text-neutral-600">结合古典园林门洞与竹子意向，形成开放庭院下的办公空间。</p>
+                </div>
+                <!-- 钰浩杯 -->
+                <div class="border-l-2 border-neutral-600 pl-4">
+                  <div class="flex items-start gap-2 mb-1">
+                    <div class="w-3.5 h-3.5 bg-neutral-500 shrink-0 mt-0.5"></div>
+                    <span class="font-sans text-xs text-black font-medium">钰浩杯山东省大学生建造设计大赛 (组员)</span>
+                  </div>
+                  <p class="font-sans text-[11px] text-neutral-500 mb-1">省级一等奖 | "Co-drawing Pavilion" (共绘亭)</p>
+                  <p class="font-sans text-[11px] text-neutral-600">烟台大学校庆纪念构筑物，负责木构围护结构的可变性设计，已实地建造。</p>
+                </div>
+                <!-- 省院杯 -->
+                <div class="border-l-2 border-neutral-500 pl-4">
+                  <div class="flex items-start gap-2 mb-1">
+                    <div class="w-3.5 h-3.5 bg-neutral-400 shrink-0 mt-0.5"></div>
+                    <span class="font-sans text-xs text-black font-medium">省院杯山东省大学生建造设计大赛 (组员)</span>
+                  </div>
+                  <p class="font-sans text-[11px] text-neutral-500 mb-1">省级二等奖 | "JoyBloom Floral" (解忧花房)</p>
+                  <p class="font-sans text-[11px] text-neutral-600">承担阳光板材料加工与实体搭建，负责预制方片单元加工，已实地建造。</p>
+                </div>
+                <!-- 三创赛 -->
+                <div class="border-l-2 border-neutral-600 pl-4">
+                  <div class="flex items-start gap-2 mb-1">
+                    <div class="w-3.5 h-3.5 bg-neutral-500 shrink-0 mt-0.5"></div>
+                    <span class="font-sans text-xs text-black font-medium">全国大学生电子商务"三创"挑战赛 (组员)</span>
+                  </div>
+                  <p class="font-sans text-[11px] text-neutral-500 mb-1">省级一等奖 | "City Play, Urban Create" (邑弈营城)</p>
+                  <p class="font-sans text-[11px] text-neutral-600">城市更新背景下的规划决策服务平台，联结公众、政府和社区等三方主体提供专业服务。</p>
+                </div>
+              </div>
+
+              <div class="mt-6 pt-4 border-t border-dashed border-neutral-300">
+                <p class="font-pixel text-[10px] text-neutral-400 tracking-widest mb-3">RESEARCH & PUBLICATIONS</p>
+                <div class="space-y-3">
+                  <!-- SCI Buildings -->
+                  <div class="research-item border border-black bg-white p-3 cursor-pointer transition-all duration-300 hover:bg-black hover:text-white group">
+                    <p class="font-sans text-[11px] text-black group-hover:text-white font-medium">SCI 期刊 "Buildings" (第二作者) | 2025年7月</p>
+                    <p class="font-sans text-[10px] text-neutral-500 group-hover:text-neutral-300 mt-1">CN Title: 《基于建筑生命周期的零碳旅游公寓开放设计策略研究》</p>
+                    <p class="font-sans text-[10px] text-neutral-400 group-hover:text-neutral-400">EN Title: Research on Design Strategy for Zero-Carbon Touristic Apartment Openings Based on Building Life Cycle</p>
+                    <div class="research-abstract hidden mt-2 pt-2 border-t border-dashed border-neutral-300 group-hover:border-neutral-600">
+                      <p class="font-sans text-[10px] text-neutral-600 group-hover:text-neutral-300">Abstract: 该研究聚焦于分时度假模式下零碳旅游公寓的动态设计策略，针对现有零碳建筑研究未充分考虑运营阶段用户变化导致碳排放波动的问题展开研究。结合分时产权属性厘清主要客户群体及需求变化，构建旅游公寓单元模型，分析运营阶段空间功能的动态调整特征；进而确定窗墙比、通风率，有效采光面积等六项动态碳排放指标，通过被动设计方法提出13种可随运营需求变化的变量装置，实现对客户主导的动态碳排放指标的精准控制；最终形成开放式动态设计策略，为分时度假建筑在运营阶段的碳排放减量提供灵活解决方案。</p>
+                      <p class="font-sans text-[10px] text-neutral-500 group-hover:text-neutral-400 mt-1">Status: Published (DOI: 10.3390/buildings15142427)</p>
+                    </div>
+                  </div>
+                  <!-- Bon Future -->
+                  <div class="research-item border border-black bg-white p-3 cursor-pointer transition-all duration-300 hover:bg-black hover:text-white group">
+                    <p class="font-sans text-[11px] text-black group-hover:text-white font-medium">"Bon Future" 期刊 (第三作者) | 2024年10月</p>
+                    <p class="font-sans text-[10px] text-neutral-500 group-hover:text-neutral-300 mt-1">CN Title: 《数字化背景下文化遗产融入可持续教育的路径研究》</p>
+                    <p class="font-sans text-[10px] text-neutral-400 group-hover:text-neutral-400">EN Title: Study on the Approach of Integrating Cultural Heritage into Sustainable Education in the Context of Digitization</p>
+                    <div class="research-abstract hidden mt-2 pt-2 border-t border-dashed border-neutral-300 group-hover:border-neutral-600">
+                      <p class="font-sans text-[10px] text-neutral-600 group-hover:text-neutral-300">Abstract: 随着文化遗产保存进入数字化范式，亟需解决其与不同群体教育融合的问题。研究从技术路径切入，系统梳理了涵盖信息获取、存储管理、空间模拟到阐释传播的数字化全流程；在此基础上，文章进一步提出了将数字文化遗产融入社会实践、通识、职业及公共教育的具体方法。这种融合不仅能普及文化知识，提升公众数字素养，更能反哺遗产保护，通过教育增强全社会的文化遗产保护意识，实现文化遗产保护与利用的可持续发展。</p>
+                      <p class="font-sans text-[10px] text-neutral-500 group-hover:text-neutral-400 mt-1">Status: Published (DOI: 10.61360/BoniGHSS242017111004)</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-6 pt-4 border-t border-dashed border-neutral-300">
+                <p class="font-pixel text-[10px] text-neutral-400 tracking-widest mb-3">WORKSHOPS & FIELDWORK</p>
+                <div class="space-y-3">
+                  <div class="border-l-2 border-neutral-400 pl-3">
+                    <p class="font-sans text-[11px] text-black font-medium">太谷古城夏季联合测绘工作营 (组长) | 2025年7月</p>
+                    <p class="font-sans text-[10px] text-neutral-600 mt-1">o 熟练掌握大疆 Mavic 3E/4E 测绘无人机及 FARO/NavVis 三维激光扫描系统</p>
+                  </div>
+                  <div class="border-l-2 border-neutral-400 pl-3">
+                    <p class="font-sans text-[11px] text-black font-medium">KAM Lab 首届数字建造工作营 清华大学团队 (组员) | 2025年10月</p>
+                    <p class="font-sans text-[10px] text-neutral-600 mt-1">o 机器人 3D 打印混凝土建造技术研究</p>
+                  </div>
+                  <div class="border-l-2 border-neutral-400 pl-3">
+                    <p class="font-sans text-[11px] text-black font-medium">"传薪计划" 第六届中国建筑口述史工作坊 (组长) | 2022-2023</p>
+                    <p class="font-sans text-[10px] text-neutral-600 mt-1">o 担任口述影片制片人，采访马国馨院士</p>
+                    <p class="font-sans text-[10px] text-neutral-600">o "故邑故忆"项目入选中国传媒大学口述历史国际周年度项目大展</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 03. TEMPERATURE 温度 -->
+            <div class="border border-black bg-white p-5 md:p-6">
+              <div class="flex items-center gap-2 mb-4 pb-3 border-b border-black flex-wrap">
+                <span class="font-pixel text-lg text-black">♥</span>
+                <span class="font-sans text-sm text-black font-medium tracking-[0.15em]">03. TEMPERATURE</span>
+                <span class="font-sans text-xs text-neutral-400">[ 温度 ]</span>
+                <span class="font-sans text-xs text-neutral-500">· 党团服务</span>
+                <span class="font-mono text-[10px] text-neutral-300">(CPC &amp; Service)</span>
+              </div>
+              <div class="space-y-4">
+                <div class="border-l-2 border-neutral-300 pl-4">
+                  <p class="font-pixel text-[11px] text-black tracking-wider mb-2">思想实践</p>
+                  <ul class="font-mono text-[11px] text-neutral-600 space-y-1 list-none">
+                    <li>o 参与"泉城印记——行走的思政课"研学活动</li>
+                    <li>o 入围"我与党的二十大"思政短视频大赛省奖（全校唯一）</li>
+                  </ul>
+                </div>
+                <div class="border-l-2 border-neutral-300 pl-4">
+                  <p class="font-pixel text-[11px] text-black tracking-wider mb-2">志愿服务</p>
+                  <ul class="font-mono text-[11px] text-neutral-600 space-y-1 list-none">
+                    <li>o 累计时长 <span class="text-black font-medium">70+ 小时</span></li>
+                    <li>o 景和山庄社区美化志愿服务</li>
+                    <li>o 优秀朋辈导师：帮扶对接学生取得专业第一</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- 04. BREADTH 广度 -->
+            <div class="border border-black bg-white p-5 md:p-6">
+              <div class="flex items-center gap-2 mb-4 pb-3 border-b border-black flex-wrap">
+                <span class="font-pixel text-lg text-black">◉</span>
+                <span class="font-sans text-sm text-black font-medium tracking-[0.15em]">04. BREADTH</span>
+                <span class="font-sans text-xs text-neutral-400">[ 广度 ]</span>
+                <span class="font-sans text-xs text-neutral-500">· 任职组织</span>
+                <span class="font-mono text-[10px] text-neutral-300">(Media &amp; Organization)</span>
+              </div>
+              <div class="space-y-4">
+                <div class="border-l-2 border-black pl-4">
+                  <p class="font-pixel text-[11px] text-black tracking-wider mb-2">职务</p>
+                  <ul class="font-sans text-[11px] text-neutral-600 space-y-1 list-none">
+                    <li>o 山东建筑大学海右传媒中心 部长</li>
+                    <li>o 建筑遗产班 班长</li>
+                  </ul>
+                </div>
+                <div class="border-l-2 border-neutral-300 pl-4">
+                  <p class="font-pixel text-[11px] text-black tracking-wider mb-2">内容创作</p>
+                  <ul class="font-sans text-[11px] text-neutral-600 space-y-1 list-none">
+                    <li>o 制作《城市"备忘录"》《跟着317看济南》《泉城泽被下的少年往事——马国馨院士济南回忆录》</li>
+                    <li>o 全网浏览量 <span class="text-black font-medium">10000+</span></li>
+                    <li>o 获校网络文化节二等奖</li>
+                  </ul>
+                </div>
+                <div class="border-l-2 border-neutral-300 pl-4">
+                  <p class="font-pixel text-[11px] text-black tracking-wider mb-2">社会实践</p>
+                  <p class="font-sans text-[11px] text-neutral-600">o "工旅再生"社会实践团队核心成员</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 05. ARC 弧度 -->
+            <div class="border border-black bg-white p-5 md:p-6">
+              <div class="flex items-center gap-2 mb-4 pb-3 border-b border-black flex-wrap">
+                <span class="font-pixel text-lg text-black">◎</span>
+                <span class="font-sans text-sm text-black font-medium tracking-[0.15em]">05. ARC</span>
+                <span class="font-sans text-xs text-neutral-400">[ 弧度 ]</span>
+                <span class="font-sans text-xs text-neutral-500">· 实习实践</span>
+                <span class="font-mono text-[10px] text-neutral-300">(Internship &amp; Practice)</span>
+              </div>
+              <div class="space-y-4">
+                <div class="border-l-2 border-black pl-4">
+                  <div class="flex items-baseline gap-2 mb-1">
+                    <p class="font-sans text-[11px] text-black font-medium">山东省建筑设计研究院有限公司</p>
+                    <p class="font-sans text-[10px] text-neutral-400">2026.01 – 2026.04</p>
+                  </div>
+                  <ul class="font-sans text-[11px] text-neutral-600 space-y-1 list-none">
+                    <li>o 城市更新访谈制作</li>
+                    <li>o 建筑文创设计</li>
+                    <li>o 新媒体运营</li>
+                    <li>o AI数字人微课堂制作</li>
+                  </ul>
+                </div>
+                <div class="border-l-2 border-neutral-300 pl-4">
+                  <div class="flex items-baseline gap-2 mb-1">
+                    <p class="font-sans text-[11px] text-black font-medium">同圆设计集团城市规划研究院</p>
+                    <p class="font-sans text-[10px] text-neutral-400">2025.09 – 2025.12</p>
+                  </div>
+                  <ul class="font-sans text-[11px] text-neutral-600 space-y-1 list-none">
+                    <li>o 实地调研</li>
+                    <li>o 问卷调查</li>
+                    <li>o 概念设计</li>
+                    <li>o 建筑绘图</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 详情：楼梯 -->
+        <section id="view-stairs" class="view view-hidden flex flex-row flex-1 overflow-hidden">
+          <!-- 左侧介绍栏 -->
+          <div class="w-64 md:w-80 flex-shrink-0 p-6 md:p-8 border-r border-neutral-200 overflow-y-auto">
+            <button type="button" id="stairs-back-btn" class="flex items-center gap-1 border border-black bg-white px-3 py-1.5 text-xs font-pixel hover:bg-black hover:text-white transition-colors tracking-[0.15em] mb-8">
+              <span class="pixel-arrow-left"></span>返回首页
+            </button>
+
+            <p class="font-pixel text-[11px] uppercase tracking-[0.3em] text-neutral-400 mb-3">STAIR · 「履迹」</p>
+            <h2 class="font-pixel text-3xl md:text-4xl tracking-wide text-black mb-4 leading-none">STAIR</h2>
+            <p class="font-sans text-sm leading-relaxed text-neutral-600 mb-8">竞赛实践</p>
+            <p class="font-pixel text-[10px] uppercase tracking-[0.25em] text-neutral-400 mb-4">COMPETITION · LEVEL UP</p>
+
+            <div class="font-sans text-xs text-neutral-600 leading-relaxed space-y-3">
+              <p>楼梯是最诚实的结构，</p>
+              <p>它不掩饰上升的代价，也不许诺终点的风景。</p>
+              <p>台阶不会因为你更聪明、更勤奋就自动变矮，</p>
+              <p>它只是安静地立在那里，等你一步步把自己交出去。</p>
+              <p>竞赛像一座没有完工的楼梯——</p>
+              <p>有人停在半途，有人绕回原点，有人终于登顶，</p>
+              <p>却发现真正的奖赏，不是被看见的那一刻，</p>
+              <p>而是在无数个深夜里，独自面对空白图纸时，</p>
+              <p>仍然愿意向上迈出那一步的自己。</p>
+            </div>
+
+            <p class="font-pixel text-[10px] text-neutral-400 tracking-widest mt-8">HOVER TO PREVIEW · CLICK FOR DETAILS</p>
+          </div>
+
+          <!-- 右侧楼梯展示区 -->
+          <div class="flex-1 flex items-center overflow-x-auto p-6 md:p-8">
+            <div id="staircase-container" class="mx-auto">
+              <!-- 楼梯将由 JS 动态生成 -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 竞赛详情弹窗 -->
+        <div id="competition-modal" class="fixed inset-0 z-[100] hidden items-center justify-center">
+          <div class="absolute inset-0 bg-black/90" id="modal-overlay"></div>
+          <div class="absolute inset-0 flex items-center justify-center p-4 md:p-8 pointer-events-none">
+            <div id="competition-card" class="bg-white border-2 border-black p-6 md:p-8 max-w-3xl w-full max-h-[85vh] overflow-y-auto pointer-events-auto relative">
+              <button type="button" id="competition-modal-close" class="absolute top-3 right-3 w-8 h-8 border-2 border-black bg-white hover:bg-black hover:text-white flex items-center justify-center transition-colors text-xl font-bold z-10">
+                ×
+              </button>
+              <div class="pr-10">
+                <!-- 封面图 -->
+                <div id="modal-cover-container" class="w-full aspect-[16/9] bg-neutral-200 mb-4 overflow-hidden border border-neutral-300">
+                  <img id="modal-cover" src="" alt="" class="w-full h-full object-cover">
+                </div>
+                <!-- 作品图片集 -->
+                <div id="modal-gallery" class="grid grid-cols-2 gap-2 mb-4">
+                  <!-- JS 动态生成多张图片 -->
+                </div>
+                <p class="font-pixel text-[10px] text-neutral-500 tracking-widest mb-2" id="modal-year"></p>
+                <h3 class="font-sans text-lg md:text-xl text-black font-medium mb-2" id="modal-title"></h3>
+                <p class="font-pixel text-sm text-neutral-600 tracking-wide mb-4" id="modal-award"></p>
+                <div class="w-full h-px bg-black mb-4"></div>
+                <p class="font-pixel text-xs text-neutral-500 tracking-wide mb-1" id="modal-subtitle"></p>
+                <p class="font-sans text-sm text-neutral-700 leading-relaxed mb-4" id="modal-description"></p>
+                <div class="flex items-center gap-4 font-pixel text-[10px] text-neutral-600">
+                  <span id="modal-role"></span>
+                  <span>·</span>
+                  <span id="modal-level"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <style>
+          .staircase-wrapper {
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-start;
+            gap: 8px;
+            padding: 20px 0;
+          }
+          .stair-step {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: transform 0.25s ease, filter 0.25s ease;
+            transform-origin: bottom center;
+            flex-shrink: 0;
+          }
+          .stair-step:hover {
+            transform: translateY(-16px) scale(1.03);
+            z-index: 10;
+          }
+          .stair-step:hover .stair-cover-container {
+            border-color: #fff;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+          }
+          .stair-step:hover .stair-info {
+            border-color: #fff;
+            box-shadow: 0 0 30px rgba(255,255,255,0.4);
+            background: #000;
+          }
+          .stair-cover-container {
+            width: 100%;
+            aspect-ratio: 4/3;
+            overflow: hidden;
+            border: 2px solid #555;
+            background: #1a1a1a;
+            transition: border-color 0.25s, box-shadow 0.25s;
+          }
+          .stair-cover-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(80%) contrast(1.1);
+            transition: filter 0.25s;
+          }
+          .stair-step:hover .stair-cover-container {
+            border-color: #fff;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+          }
+          .stair-step:hover .stair-cover-container img {
+            filter: grayscale(0%) contrast(1);
+          }
+          .stair-info {
+            background: #1a1a1a;
+            border: 2px solid #666;
+            padding: 8px 10px;
+            transition: all 0.25s;
+          }
+          .stair-category {
+            font-size: 9px;
+            color: #aaa;
+            letter-spacing: 0.05em;
+            margin-bottom: 4px;
+          }
+          .stair-title {
+            font-size: 11px;
+            color: #ddd;
+            letter-spacing: 0.02em;
+            line-height: 1.3;
+          }
+          .stair-award {
+            font-size: 9px;
+            color: #fff;
+            letter-spacing: 0.05em;
+            margin-top: 6px;
+            padding: 2px 6px;
+            background: #444;
+            display: inline-block;
+            border: 1px solid #666;
+          }
+          .stair-step-highlight .stair-info {
+            background: #000;
+            border: 3px solid #fff;
+          }
+          .stair-step-highlight .stair-title {
+            color: #fff;
+            text-shadow: 0 0 15px rgba(255,255,255,0.5);
+          }
+          .stair-step-highlight .stair-award {
+            background: #fff;
+            color: #000;
+            font-weight: bold;
+          }
+          .stair-step-highlight:hover .stair-info {
+            box-shadow: 0 0 40px rgba(255,255,255,0.6);
+          }
+        </style>
+
+        <!-- 详情：门（档案·五作品） -->
+        <section id="view-door" class="view view-hidden flex flex-col flex-1 px-6 py-10 md:px-10 md:py-12 min-h-0">
+          <!-- 顶部：像素箭头返回 -->
+          <button type="button" id="door-back-btn" class="self-start flex items-center gap-1 border border-black bg-white px-3 py-1.5 text-xs font-pixel hover:bg-black hover:text-white transition-colors tracking-[0.15em] mb-8 md:mb-10">
+            <span class="pixel-arrow-left"></span>返回首页
+          </button>
+
+          <!-- 主体：左侧文字 + 右侧瀑布流 -->
+          <div class="flex flex-col md:flex-row gap-8 md:gap-10 w-full max-w-6xl mx-auto">
+            <!-- 左侧 1/3：项目清单 -->
+            <div class="md:w-[28%] md:shrink-0">
+              <p class="font-pixel text-[11px] uppercase tracking-[0.3em] text-neutral-400 mb-3">ARCHIVE · 档案</p>
+              <h2 class="font-pixel text-3xl md:text-4xl tracking-wide text-black mb-6 leading-none">DOOR</h2>
+              <p class="font-sans text-sm leading-relaxed text-neutral-600 mb-8">在建筑学的地图上，"门"不仅是通行的节点，更是观念的切口。它连接内外，界定边界，也象征着从一种状态向另一种状态的过渡。这五个作品，如同五扇不同的门，记录了我从概念生成到设计产出的完整路径。每一扇门后，都藏着一个具体的场地问题，而我试图回应的，不是形式的雕琢，而是问题的消解——建筑师不是制造形式，而是解决问题。</p>
+              <div class="space-y-4">
+                <p class="font-pixel text-[10px] uppercase tracking-[0.25em] text-neutral-400">项目清单</p>
+                <div class="space-y-3">
+                  <div class="proj-item border-t border-black pt-3 cursor-pointer" data-proj="01">
+                    <p class="font-pixel text-xs text-neutral-500">01</p>
+                    <p class="font-sans text-sm font-medium text-black leading-snug mt-0.5">盒与洞</p>
+                    <p class="font-sans text-[11px] text-neutral-500 leading-snug mt-0.5">一建筑师工作室设计</p>
+                  </div>
+                  <div class="proj-item border-t border-neutral-200 pt-3 cursor-pointer" data-proj="02">
+                    <p class="font-pixel text-xs text-neutral-500">02</p>
+                    <p class="font-sans text-sm font-medium text-black leading-snug mt-0.5">院泺之间</p>
+                    <p class="font-sans text-[11px] text-neutral-500 leading-snug mt-0.5">一泉水文化博物馆设计</p>
+                  </div>
+                  <div class="proj-item border-t border-neutral-200 pt-3 cursor-pointer" data-proj="03">
+                    <p class="font-pixel text-xs text-neutral-500">03</p>
+                    <p class="font-sans text-sm font-medium text-black leading-snug mt-0.5">捕风巨塔</p>
+                    <p class="font-sans text-[11px] text-neutral-500 leading-snug mt-0.5">一面向未来的可呼吸式摩天楼</p>
+                  </div>
+                  <div class="proj-item border-t border-neutral-200 pt-3 cursor-pointer" data-proj="04">
+                    <p class="font-pixel text-xs text-neutral-500">04</p>
+                    <p class="font-sans text-sm font-medium text-black leading-snug mt-0.5">Lalaland · 未来风世界</p>
+                    <p class="font-sans text-[11px] text-neutral-500 leading-snug mt-0.5">一城市会客厅设计</p>
+                  </div>
+                  <div class="proj-item border-t border-neutral-200 pt-3 cursor-pointer" data-proj="05">
+                    <p class="font-pixel text-xs text-neutral-500">05</p>
+                    <p class="font-sans text-sm font-medium text-black leading-snug mt-0.5">人 · 市 · 间</p>
+                    <p class="font-sans text-[11px] text-neutral-500 leading-snug mt-0.5">遗产正义理念下的济南万紫巷<br>近代四合院更新设计</p>
+                  </div>
+                  <div class="proj-item border-t border-neutral-200 pt-3 cursor-pointer" data-proj="06">
+                    <p class="font-pixel text-xs text-neutral-500">06</p>
+                    <p class="font-sans text-sm font-medium text-black leading-snug mt-0.5">堆积块</p>
+                    <p class="font-sans text-[11px] text-neutral-500 leading-snug mt-0.5">其他作品</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右侧 2/3：动态图片区 -->
+            <div class="flex-1 min-w-0">
+              <!-- 全部封面（默认视图） -->
+              <div id="door-all-covers" class="masonry-grid door-panel">
+                <div class="masonry-item"><img src="images/盒与洞-cover.jpg" alt="项目1 盒与洞" onerror="this.style.display='none'" onclick="openLightbox(this.src)" class="cursor-zoom-in" /></div>
+                <div class="masonry-item"><img src="images/院泺之间-cover.jpg" alt="项目2 院泺之间" onerror="this.style.display='none'" onclick="openLightbox(this.src)" class="cursor-zoom-in" /></div>
+                <div class="masonry-item"><img src="images/捕风巨塔-cover.jpg" alt="项目3 捕风巨塔" onerror="this.style.display='none'" onclick="openLightbox(this.src)" class="cursor-zoom-in" /></div>
+                <div class="masonry-item"><img src="images/Lalaland·未来风世界-cover.jpg" alt="项目4 Lalaland·未来风世界" onerror="this.style.display='none'" onclick="openLightbox(this.src)" class="cursor-zoom-in" /></div>
+                <div class="masonry-item"><img src="images/人·市·间-cover.jpg" alt="项目5 人·市·间" onerror="this.style.display='none'" onclick="openLightbox(this.src)" class="cursor-zoom-in" /></div>
+                <div class="masonry-item"><img src="images/OtherWork-cover.jpg" alt="项目6 堆积块" onerror="this.style.display='none'" onclick="openLightbox(this.src)" class="cursor-zoom-in" /></div>
+              </div>
+              <!-- 项目图纸视图（默认隐藏，JS 动态填充） -->
+              <div id="door-project-view" class="door-panel hidden">
+                <div class="flex items-center gap-3 mb-4">
+                  <p id="door-proj-title" class="font-pixel text-xs uppercase tracking-[0.25em] text-neutral-500"></p>
+                  <button type="button" id="door-show-all" class="text-[10px] border border-neutral-400 px-2 py-0.5 hover:border-black hover:text-black transition-colors font-pixel tracking-wider">返回全部</button>
+                </div>
+                <p id="door-proj-desc" class="font-sans text-sm leading-[1.9] text-neutral-700 mb-6 pl-4 border-l-2 border-black bg-white px-5 py-4 shadow-[3px_3px_0_0_rgba(0,0,0,0.08)]"></p>
+                <div id="door-proj-images" class="masonry-grid"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer class="shrink-0 border-t border-black px-4 py-2 text-[11px] md:text-xs uppercase tracking-[0.2em] text-neutral-500 text-center font-pixel">极简黑白 · 1px Grid · Inter / VT323</footer>
+    </div>
+
+    <!-- Brain Dump 侧边栏 - 留言对话框 -->
+    <aside id="sidebar-other" class="fixed top-0 right-0 bottom-0 z-[60] w-[min(100%,400px)] bg-white border-l border-black translate-x-full flex flex-col shadow-[-8px_0_24px_rgba(0,0,0,0.1)]" aria-hidden="true">
+      <div class="flex items-center justify-between border-b border-black px-4 py-3">
+        <span class="text-sm uppercase tracking-[0.25em] font-pixel">Brain Dump</span>
+        <button type="button" id="sidebar-close" class="text-xs border border-black px-2 py-1 hover:bg-black hover:text-white transition-colors font-pixel">关闭</button>
+      </div>
+      
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <!-- 对话框主体 -->
+        <div class="border-2 border-black p-4 bg-white">
+          <p class="font-sans text-[13px] text-neutral-700 leading-relaxed mb-4 italic">"你看树，所有向上的生命都会遇见光。"</p>
+          
+          <!-- 像素风小煤球 -->
+          <div class="flex justify-center mb-4 py-3 bg-neutral-50 border border-dashed border-neutral-300">
+            <div class="text-center">
+              <p class="font-pixel text-[8px] text-neutral-400 mb-2 tracking-wider">THE PERSONA</p>
+              <div id="persona-front" class="relative mx-auto transition-transform" style="width:72px; height:72px;">
+                <!-- 小煤球本体 -->
+                <div id="coal-body" class="absolute inset-0 bg-black rounded-full animate-breatheCoal">
+                  <!-- 眼镜框架 -->
+                  <div class="coal-glasses absolute top-5 left-1/2 -translate-x-1/2 flex gap-1">
+                    <!-- 左眼镜 -->
+                    <div class="coal-eye-left w-7 h-6 border-2 border-white bg-black rounded-sm flex items-center justify-center">
+                      <div class="w-4 h-4 bg-white rounded-full"></div>
+                    </div>
+                    <!-- 眼镜框连接 -->
+                    <div class="w-2 h-0.5 bg-white self-center"></div>
+                    <!-- 右眼镜 -->
+                    <div class="coal-eye-right w-7 h-6 border-2 border-white bg-black rounded-sm flex items-center justify-center">
+                      <div class="w-4 h-4 bg-white rounded-full"></div>
+                    </div>
+                  </div>
+                  <!-- 嘴巴 -->
+                  <div id="coal-mouth" class="coal-mouth absolute bottom-5 left-1/2 -translate-x-1/2 w-8 h-0 bg-white rounded-sm"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <p class="font-pixel text-[9px] text-neutral-400 text-center tracking-wider mb-3">THE PERSONA SLICER</p>
+        </div>
+        
+        <!-- 互动按钮 -->
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" class="pixel-btn border border-black bg-white px-2 py-2 text-[10px] font-pixel hover:bg-black hover:text-white transition-colors tracking-wide" data-action="tap">
+            <span class="block">拍一拍</span>
+          </button>
+          <button type="button" class="pixel-btn border border-black bg-white px-2 py-2 text-[10px] font-pixel hover:bg-black hover:text-white transition-colors tracking-wide" data-action="think">
+            <span class="block">想一想</span>
+          </button>
+          <button type="button" class="pixel-btn border border-black bg-white px-2 py-2 text-[10px] font-pixel hover:bg-black hover:text-white transition-colors tracking-wide" data-action="happy">
+            <span class="block">乐一乐</span>
+          </button>
+        </div>
+        
+        <!-- 留言区域 -->
+        <div class="border-2 border-black p-3 bg-neutral-50">
+          <p class="font-pixel text-[10px] text-neutral-500 mb-2 tracking-wider">LEAVE A MESSAGE</p>
+          <textarea id="message-input" class="w-full h-20 border border-black bg-white p-2 text-[11px] font-sans resize-none focus:outline-none focus:ring-1 focus:ring-black" placeholder="在这里留下你的话..."></textarea>
+          <div class="flex justify-between items-center mt-2">
+            <span class="font-pixel text-[9px] text-neutral-400">MAX 200</span>
+            <button type="button" id="send-message" class="border border-black bg-black text-white px-3 py-1 text-[10px] font-pixel hover:bg-neutral-700 transition-colors tracking-wide">
+              发送
+            </button>
+          </div>
+        </div>
+        
+        <!-- 已有留言 -->
+        <div id="message-list" class="space-y-2">
+          <!-- 动态留言将显示在这里 -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- 小煤球 -->
+    <div id="coal-anchor" class="fixed bottom-[76px] md:bottom-[92px] right-6 md:right-10 z-[40] flex flex-col items-center select-none">
+      <div class="relative flex h-[92px] w-[92px] items-center justify-center">
+        <button type="button" id="coal-hit" class="absolute inset-0 z-[41] cursor-pointer rounded-full border-0 bg-transparent p-0" aria-label="点击：分解、落入底部像素并重组"></button>
+        <div id="coal-ball" class="coal-pixel pointer-events-none relative z-[40] flex h-[68px] w-[68px] items-center justify-center" role="presentation">
+          <div class="coal-face-shell coal-face animate-breathe relative h-full w-full bg-black">
+            <div class="coal-eye-slot"><div class="coal-eyes"><span class="coal-eye-left block h-[8px] w-[8px] rounded-none bg-white"></span><span class="coal-eye-right block h-[8px] w-[8px] rounded-full bg-white"></span></div></div>
+            <div class="coal-mouth absolute bottom-[4px] left-1/2 h-0 w-[22px] -translate-x-1/2 rounded-sm bg-white opacity-0"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图片放大查看层 -->
+    <div id="img-lightbox" class="fixed inset-0 z-[200] hidden items-center justify-center bg-black/85" aria-modal="true" role="dialog">
+      <img id="lightbox-img" src="" alt="" class="max-w-[92vw] max-h-[88vh] object-contain border border-white/20 cursor-zoom-out" />
+      <button type="button" id="lightbox-close" class="absolute top-4 right-5 text-white/70 hover:text-white text-3xl font-light leading-none w-10 h-10 flex items-center justify-center border border-white/30 hover:border-white/70 transition-colors" aria-label="关闭">×</button>
+      <div class="absolute bottom-5 left-1/2 -translate-x-1/2 text-white/40 text-[11px] font-pixel tracking-widest">滚轮缩放 · 点击关闭</div>
+    </div>
+
+    <script>
+      (function () {
+        var PROJECTS = {
+          box: { id: 'box', caption: 'BOX · 「拾遗」', viewId: 'view-box', setup: function (root, on) { 
+            if (on) { 
+              var st = document.getElementById('stage'); 
+              if (!boxInitialized) initBoxGallery();
+              // 激活第一个城市标签
+              var firstTab = document.querySelector('.city-tab');
+              if (firstTab) {
+                document.querySelectorAll('.city-tab').forEach(function(t) { t.classList.remove('active'); });
+                firstTab.classList.add('active');
+              }
+              requestAnimationFrame(function () { st.classList.add('detail-box-ready'); }); 
+            } else { 
+              st.classList.remove('detail-box-ready'); 
+            } 
+          } },
+          window: { id: 'window', caption: 'WINDOW · 「界面」', viewId: 'view-window', setup: function (root, on) { } },
+          stairs: { id: 'stairs', caption: 'STAIRS · 「履迹」', viewId: 'view-stairs', setup: function (root, on) { 
+            if (on) { 
+              if (!stairsInitialized) initStairsGallery();
+              root.classList.remove('elevator-enter'); 
+              void root.offsetWidth; 
+              requestAnimationFrame(function () { root.classList.add('elevator-enter'); }); 
+            } else { 
+              root.classList.remove('elevator-enter'); 
+            } 
+          } },
+          door: { id: 'door', caption: 'DOOR · 「档案」', viewId: 'view-door', setup: function (root, on) { if (on) { doorInitView(); } else { doorResetView(); } } },
+        };
+
+        /* DOOR 项目切换 */
+        var doorActiveProj = null; // 当前选中的项目，null=全部
+        var doorAllCovers = document.getElementById('door-all-covers');
+        var doorProjectView = document.getElementById('door-project-view');
+        var doorProjTitle = document.getElementById('door-proj-title');
+        var doorProjDesc = document.getElementById('door-proj-desc');
+        var doorProjImages = document.getElementById('door-proj-images');
+        var doorShowAllBtn = document.getElementById('door-show-all');
+        var projItems = document.querySelectorAll('.proj-item');
+
+        var PROJ_NAMES = { '01':'盒与洞','02':'院泺之间','03':'捕风巨塔','04':'Lalaland·未来风世界','05':'人·市·间','06':'堆积块' };
+        var PROJ_DESCS = {
+          '01':'在"盒与洞"中，门是空间的第一次呼吸。一个封闭的几何体，被一个偶然的"洞"刺穿，于是光、风、视线开始流动。这扇门不承载装饰，只承载关系——它与墙体、与地面、与人的动线构成一种原始的对话。',
+          '02':'"院泺之间"探讨的是传统院落与现代生活的缝隙。门，是院墙的延伸，也是记忆的渡口。它不张扬，却承载着日常的进出、季节的更迭、家族的聚散。门在这里，是时间的刻度，是文化的转译。连接过去与现在，连接私密与公共，连接人与土地。',
+          '03':'"捕风巨塔"是一座为风而建的装置。门，在这里不再是通道，而是风的入口，是气流的引导者。它高耸入云，以几何的纯粹捕捉风的轨迹，将无形之风转化为可感之形。门，是自然与建筑的契约，是人类对气候的谦卑回应。',
+          '04':'"Lalaland·未来风世界"是一次对奥克兰未来的想象。门，在这里是通往异世界的入口，是现实与幻想的交界。它不遵循重力，不囿于材料，它以轻盈的姿态邀请人进入一个充满可能性的空间。',
+          '05':'"人·市·间"回归城市肌理，探讨门在城市中的社会性角色。门，是街道的延伸，是市井的呼吸，是人与人之间的界面。它不孤立，而是嵌入在复杂的城市网络中，成为流动的节点。门，是城市的脉搏，是生活的日常。',
+        };
+
+        function doorLoadProjectImages(projKey) {
+          doorProjImages.innerHTML = '';
+          var base = 'images/' + PROJ_NAMES[projKey] + '-';
+          for (var i = 1; i <= 6; i++) {
+            var img = document.createElement('img');
+            img.src = base + i + '.jpg';
+            img.alt = PROJ_NAMES[projKey] + ' 图纸' + i;
+            img.className = 'cursor-zoom-in';
+            img.onerror = function() { this.parentElement && this.parentElement.remove(); };
+            img.onclick = function() { openLightbox(this.src); };
+            var wrap = document.createElement('div');
+            wrap.className = 'masonry-item';
+            wrap.appendChild(img);
+            doorProjImages.appendChild(wrap);
+          }
+        }
+
+        function doorSwitchToProject(projKey) {
+          doorActiveProj = projKey;
+          projItems.forEach(function(item) {
+            item.classList.toggle('active', item.getAttribute('data-proj') === projKey);
+          });
+          doorProjTitle.textContent = PROJ_NAMES[projKey] || projKey;
+          doorProjDesc.textContent = PROJ_DESCS[projKey] || '';
+          doorLoadProjectImages(projKey);
+          doorAllCovers.classList.add('hidden');
+          doorProjectView.classList.remove('hidden');
+        }
+
+        function doorShowAll() {
+          doorActiveProj = null;
+          projItems.forEach(function(item) { item.classList.remove('active'); });
+          doorProjectView.classList.add('hidden');
+          doorAllCovers.classList.remove('hidden');
+        }
+
+        function doorInitView() {
+          doorShowAll();
+          projItems.forEach(function(item) {
+            item.addEventListener('click', function() {
+              doorSwitchToProject(item.getAttribute('data-proj'));
+            });
+          });
+          doorShowAllBtn.addEventListener('click', doorShowAll);
+        }
+
+        function doorResetView() {
+          doorShowAll();
+        }
+
+        /* STAIRS 竞赛数据 - 按时间从左到右排列（低→高） */
+        var COMPETITIONS = [
+          { id: 1, category: '低年级课设', year: '', title: '阿旺家与那片星', subtitle: '"Awang\'s Home and That Star"', description: '基于人宠行为尺度的住宅设计，生成三代共居的住宅空间。', award: '', role: '个人', level: '课设', highlight: false, cover: 'images/stairs-01-cover.jpg', images: ['images/stairs-01-1.jpg', 'images/stairs-01-2.jpg', 'images/stairs-01-3.jpg'] },
+          { id: 2, category: '低年级课设', year: '', title: '如画入游', subtitle: '"Into the Canvas"', description: '结合点线面体的建筑模型特点，打造对应的展示空间，增强场地、人以及展品之间的空间联系。', award: '', role: '个人', level: '课设', highlight: false, cover: 'images/stairs-02-cover.jpg', images: ['images/stairs-02-1.jpg', 'images/stairs-02-2.jpg', 'images/stairs-02-3.jpg', 'images/stairs-02-4.jpg'] },
+          { id: 3, category: '松阳建筑设计竞赛', year: '', title: '拼贴重构', subtitle: '"Plug & Play"', description: '聚焦松阳的新华路既有建筑更新改造设计，利用轻质钢架，重新焕活底商空间以及立面的更新。', award: '', role: '组员', level: '', highlight: false, cover: 'images/stairs-03-cover.jpg', images: ['images/stairs-03-1.jpg', 'images/stairs-03-2.jpg', 'images/stairs-03-3.jpg'] },
+          { id: 4, category: '东南·中国建筑新人赛', year: '2022', title: '盒与洞', subtitle: '"Box & Hole"', description: '大一下学期课设，采用"盒中盒"理念完成建筑师工作室设计。', award: 'Top 100', role: '个人', level: '国家级', highlight: false, cover: 'images/stairs-04-cover.jpg', images: ['images/stairs-04-1.jpg', 'images/stairs-04-2.jpg', 'images/stairs-04-3.jpg'] },
+          { id: 5, category: '献血屋设计', year: '', title: '工作细胞', subtitle: '"Cells at Work"', description: '利用模块化的献血工作空间，设计济南泉城广场和威海吾悦广场的献血屋。', award: '省级一等奖', role: '组员', level: '省级', highlight: false, cover: 'images/stairs-05-cover.jpg', images: ['images/stairs-05-1.jpg', 'images/stairs-05-2.jpg', 'images/stairs-05-3.jpg'] },
+          { id: 6, category: '申友杯建筑设计竞赛', year: '', title: '揽山叠台', subtitle: '"Hillside Terraces"', description: '校园展示中心设计，结合坡地地形，重塑校园界面。', award: '省级一等奖', role: '组长', level: '省级', highlight: false, cover: 'images/stairs-06-cover.jpg', images: ['images/stairs-06-1.jpg', 'images/stairs-06-2.jpg', 'images/stairs-06-3.jpg', 'images/stairs-06-4.jpg'] },
+          { id: 7, category: '省院杯建造大赛', year: '', title: '解忧花房', subtitle: '"JoyBloom Floral"', description: '承担阳光板材料加工与实体搭建，负责预制方片单元加工，已实地建造。', award: '省级二等奖', role: '组员', level: '省级', highlight: false, cover: 'images/stairs-07-cover.jpg', images: ['images/stairs-07-1.jpg', 'images/stairs-07-2.jpg', 'images/stairs-07-3.jpg'] },
+          { id: 8, category: '钰浩杯建造大赛', year: '', title: '共绘亭', subtitle: '"Co-drawing Pavilion"', description: '烟台大学校庆纪念构筑物，负责木构围护结构的可变性设计，已实地建造。', award: '省级一等奖', role: '组员', level: '省级', highlight: false, cover: 'images/stairs-08-cover.jpg', images: ['images/stairs-08-1.jpg', 'images/stairs-08-2.jpg', 'images/stairs-08-3.jpg'] },
+          { id: 9, category: '中俄建筑设计竞赛', year: '', title: '星空之路', subtitle: '"The Gateway to the Stars"', description: '"连接天地，探索永恒"是这一设计理念的核心，将天文观测的科学精神与建筑空间进行融合。通过物理空间与天文符号的深度交织，使得喀山天文台成为一座富有场所精神的纪念碑。', award: '参与奖', role: '个人', level: '', highlight: false, cover: 'images/stairs-09-cover.jpg', images: ['images/stairs-09-1.jpg', 'images/stairs-09-2.jpg', 'images/stairs-09-3.jpg'] },
+          { id: 10, category: '三创挑战赛', year: '', title: '邑弈营城', subtitle: '"City Play, Urban Create"', description: '城市更新背景下的规划决策服务平台，联结公众、政府和社区等三方主体提供专业服务。', award: '省级一等奖', role: '组员', level: '省级', highlight: false, cover: 'images/stairs-10-cover.jpg', images: ['images/stairs-10-1.jpg', 'images/stairs-10-2.jpg', 'images/stairs-10-3.jpg'] },
+          { id: 11, category: '园冶杯国际竞赛', year: '', title: '泉水博物馆', subtitle: '"Spring Museum"', description: '大三课设，提取济南传统院落形态，转译地域建筑，营造泉水文化场所精神。', award: '国家级三等奖', role: '组长', level: '国家级', highlight: false, cover: 'images/stairs-11-cover.jpg', images: ['images/stairs-11-1.jpg', 'images/stairs-11-2.jpg', 'images/stairs-11-3.jpg', 'images/stairs-11-4.jpg'] },
+          { id: 12, category: '台达杯太阳能建筑设计竞赛', year: '2024', title: '乡村韧性', subtitle: '"Water-Resilient Rural Design"', description: '关注乡村韧性，聚焦"三生融合"背景下的水灾防御与生态可持续设计。', award: '入围奖', role: '组长', level: '国际', highlight: false, cover: 'images/stairs-12-cover.jpg', images: ['images/stairs-12-1.jpg', 'images/stairs-12-2.jpg', 'images/stairs-12-3.jpg'] },
+          { id: 13, category: '全国绿色建筑竞赛', year: '2024', title: '城市会客厅', subtitle: '"Urban Living Room"', description: '大三课设，利用 Butterfly 进行风环境分析，结合 X 型结构与可呼吸表皮。', award: '国家级一等奖', role: '组长', level: '国家级', highlight: false, cover: 'images/stairs-13-cover.jpg', images: ['images/stairs-13-1.jpg', 'images/stairs-13-2.jpg', 'images/stairs-13-3.jpg'] },
+          { id: 14, category: 'eVolo 摩天大楼竞赛', year: '2024', title: '捕风巨塔', subtitle: '"Air Catcher"', description: '聚焦空气污染，运用 Rhino/GH 构建喇叭形体单元净化空气。全球仅 16 组获奖。', award: '国际荣誉提名奖', role: '组长', level: '国际', highlight: true, cover: 'images/stairs-14-cover.jpg', images: ['images/stairs-14-1.jpg', 'images/stairs-14-2.jpg', 'images/stairs-14-3.jpg', 'images/stairs-14-4.jpg'] },
+          { id: 15, category: 'NCDA 未来设计师大赛', year: '2024', title: '老舍 IP', subtitle: '"Lao She IP Design"', description: '设计老舍文化 IP 形象，活化济南历史建筑和文旅线路，打造济南城市形象。', award: '国家级一等奖', role: '组长', level: '国家级', highlight: false, cover: 'images/stairs-15-cover.jpg', images: ['images/stairs-15-1.jpg', 'images/stairs-15-2.jpg', 'images/stairs-15-3.jpg'] }
+        ];
+
+        var stairsInitialized = false;
+        var stairsBackBtn = document.getElementById('stairs-back-btn');
+        var modal = document.getElementById('competition-modal');
+        var modalOverlay = document.getElementById('modal-overlay');
+        var modalClose = document.getElementById('competition-modal-close');
+        var modalCover = document.getElementById('modal-cover');
+        var modalGallery = document.getElementById('modal-gallery');
+        var modalYear = document.getElementById('modal-year');
+        var modalTitle = document.getElementById('modal-title');
+        var modalSubtitle = document.getElementById('modal-subtitle');
+        var modalDescription = document.getElementById('modal-description');
+        var modalRole = document.getElementById('modal-role');
+        var modalLevel = document.getElementById('modal-level');
+        var modalAward = document.getElementById('modal-award');
+
+        function initStairsGallery() {
+          if (stairsInitialized) return;
+          stairsInitialized = true;
+
+          var container = document.getElementById('staircase-container');
+          container.innerHTML = '';
+
+          var stepCount = COMPETITIONS.length;
+          var minStepHeight = 60;  // 左边最低
+          var maxStepHeight = 200; // 右边最高
+
+          var wrapper = document.createElement('div');
+          wrapper.className = 'staircase-wrapper';
+
+          COMPETITIONS.forEach(function(comp, index) {
+            // 计算高度：从左到右逐渐升高（60px → 200px）
+            var heightStep = (maxStepHeight - minStepHeight) / (stepCount - 1);
+            var infoHeight = Math.round(minStepHeight + (index * heightStep));
+            var imgWidth = 100;
+
+            var step = document.createElement('div');
+            step.className = 'stair-step' + (comp.highlight ? ' stair-step-highlight' : '');
+            step.style.width = imgWidth + 'px';
+
+            // 封面缩略图
+            var imgHtml = '<div class="stair-cover-container">' +
+              '<img src="' + comp.cover + '" alt="' + comp.title + '" onerror="this.style.display=\'none\'">' +
+              '</div>';
+
+            var infoHtml = '<div class="stair-info" style="min-height:' + infoHeight + 'px;">' +
+              '<div class="stair-category font-sans">' + (comp.year ? comp.year + ' ' : '') + comp.category + '</div>' +
+              '<div class="stair-title font-pixel">' + comp.title + '</div>' +
+              (comp.award ? '<div class="stair-award font-pixel">' + comp.award + '</div>' : '') +
+              '</div>';
+
+            step.innerHTML = imgHtml + infoHtml;
+
+            step.addEventListener('click', (function(c) {
+              return function() { openCompetitionModal(c); };
+            })(comp));
+
+            wrapper.appendChild(step);
+          });
+
+          container.appendChild(wrapper);
+        }
+
+        function openCompetitionModal(comp) {
+          // 封面图
+          if (modalCover) {
+            modalCover.src = comp.cover;
+            modalCover.alt = comp.title;
+            modalCover.onerror = function() { this.style.display = 'none'; };
+            modalCover.style.display = 'block';
+          }
+          // 作品图片集
+          if (modalGallery && comp.images) {
+            var galleryHtml = '';
+            comp.images.forEach(function(img) {
+              galleryHtml += '<div class="aspect-[4/3] bg-neutral-200 overflow-hidden border border-neutral-300">' +
+                '<img src="' + img + '" alt="" class="w-full h-full object-cover" onerror="this.parentElement.style.display=\'none\'">' +
+                '</div>';
+            });
+            modalGallery.innerHTML = galleryHtml;
+          }
+          modalYear.innerHTML = '<span class="font-pixel">' + (comp.year ? comp.year + ' · ' : '') + '</span><span class="font-sans">' + comp.category + '</span>';
+          modalTitle.innerHTML = '<span class="font-sans">' + comp.title + '</span>';
+          modalSubtitle.innerHTML = '<span class="font-pixel">' + comp.subtitle + '</span>';
+          modalDescription.innerHTML = '<span class="font-sans">' + comp.description + '</span>';
+          modalRole.innerHTML = '<span class="font-pixel">' + comp.role + '</span>';
+          modalLevel.innerHTML = '<span class="font-pixel">' + comp.level + '</span>';
+          modalAward.innerHTML = '<span class="font-pixel">' + comp.award + '</span>';
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+
+        function closeCompetitionModal() {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+
+        if (modalOverlay) modalOverlay.addEventListener('click', closeCompetitionModal);
+        if (modalClose) modalClose.addEventListener('click', closeCompetitionModal);
+        if (stairsBackBtn) stairsBackBtn.addEventListener('click', function() { goHome(); });
+
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape') closeCompetitionModal();
+        });
+
+        var currentView = 'home';
+        var activeTeardown = null;
+        var rippleRaf = null;
+        var ripples = [];
+
+        var icons = document.querySelectorAll('.pixel-icon');
+        var btnBack = document.getElementById('btn-back');
+        var doorBackBtn = document.getElementById('door-back-btn');
+        var windowBackBtn = document.getElementById('window-back-btn');
+        var boxBackBtn = document.getElementById('box-back-btn');
+        var stage = document.getElementById('stage');
+        var appRoot = document.getElementById('app');
+        var coalBall = document.getElementById('coal-ball');
+        var coalHit = document.getElementById('coal-hit');
+        var sidebar = document.getElementById('sidebar-other');
+        var sidebarClose = document.getElementById('sidebar-close');
+        var brickHit = document.getElementById('brick-pile-hit');
+        var siteHeader = document.getElementById('site-header');
+        var navItems = document.querySelectorAll('.pixel-nav-item');
+
+        icons.forEach(function (btn) {
+          var key = btn.getAttribute('data-project');
+          btn.addEventListener('click', function () { navigateTo(key); });
+        });
+
+        // 卡片整块点击也触发导航
+        navItems.forEach(function (item) {
+          item.addEventListener('click', function () {
+            var project = item.getAttribute('data-project-hover') || item.querySelector('.pixel-icon')?.getAttribute('data-project');
+            if (project) navigateTo(project);
+          });
+        });
+
+        siteHeader.addEventListener('mouseenter', function () { document.body.classList.add('header-hover'); });
+        siteHeader.addEventListener('mouseleave', function () { document.body.classList.remove('header-hover'); });
+
+        doorBackBtn.addEventListener('click', function () { goHome(); });
+        windowBackBtn.addEventListener('click', function () { goHome(); });
+        if (boxBackBtn) {
+          boxBackBtn.addEventListener('click', function () { goHome(); });
+        } else {
+          console.warn('boxBackBtn not found');
+        }
+
+        // 小煤球充能动画 - 滚动触发
+        function animateCoalBalls() {
+          var container = document.querySelector('.coal-balls-container');
+          if (!container || container.getAttribute('data-animated') === 'true') return;
+          var balls = container.querySelectorAll('.coal-ball');
+          balls.forEach(function(ball) {
+            var delay = parseInt(ball.getAttribute('data-delay') || '0') * 80;
+            setTimeout(function() {
+              ball.style.opacity = '1';
+              ball.style.transform = 'scale(1)';
+            }, delay);
+          });
+          container.setAttribute('data-animated', 'true');
+        }
+
+        // 监听滚动，当软件工具库进入视口时触发动画
+        function checkCoalBallsVisibility() {
+          var container = document.querySelector('.coal-balls-container');
+          if (!container) return;
+          var rect = container.getBoundingClientRect();
+          var isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+          if (isVisible) {
+            animateCoalBalls();
+          }
+        }
+
+        // 页面加载时和滚动时检查
+        window.addEventListener('scroll', checkCoalBallsVisibility);
+        window.addEventListener('resize', checkCoalBallsVisibility);
+
+        // Research论文点击展开/收起
+        document.querySelectorAll('.research-item').forEach(function(item) {
+          item.addEventListener('click', function() {
+            var abstract = this.querySelector('.research-abstract');
+            if (abstract) {
+              abstract.classList.toggle('hidden');
+            }
+          });
+        });
+
+        function runTeardown() {
+          if (activeTeardown) { activeTeardown(appRoot, false); activeTeardown = null; }
+        }
+
+        function showView(name) {
+          runTeardown();
+          document.body.classList.remove('detail-door-ready');
+          stage.classList.remove('detail-box-ready');
+          appRoot.classList.remove('elevator-enter');
+          stage.scrollTop = 0;
+          
+          var ids = ['view-home'].concat(Object.values(PROJECTS).map(function (p) { return p.viewId; }));
+          ids.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            var show = name === 'home' ? id === 'view-home' : id === PROJECTS[name].viewId;
+            el.classList.remove('view-visible', 'view-hidden');
+            el.classList.add(show ? 'view-visible' : 'view-hidden');
+            if (show && el.scrollTop !== undefined) el.scrollTop = 0;
+          });
+
+          btnBack.classList.toggle('hidden', name === 'home');
+
+          if (name !== 'home') {
+            var p = PROJECTS[name];
+            if (p.setup) { activeTeardown = p.setup; p.setup(appRoot, true); }
+          } else {
+            var rc = document.getElementById('ripple-canvas');
+            rc.classList.add('opacity-0'); rc.classList.remove('opacity-40'); stopRipples();
+          }
+        }
+
+        function navigateTo(projectKey) {
+          if (currentView === projectKey) return;
+          currentView = projectKey;
+          showView(projectKey);
+        }
+
+        function goHome() {
+          console.log('goHome called, currentView:', currentView);
+          if (currentView === 'home') return;
+          currentView = 'home';
+          showView('home');
+        }
+
+        function fadeOut(done) { stage.style.opacity = '0'; setTimeout(done, 520); }
+        function fadeIn() { stage.style.opacity = '1'; }
+
+        btnBack.addEventListener('click', goHome);
+
+        /* Ripple canvas */
+        var rCanvas = document.getElementById('ripple-canvas');
+        var rctx = rCanvas.getContext('2d');
+        var RCELL = 6;
+        function resizeRipple() { var dpr = Math.min(window.devicePixelRatio || 1, 2); var RW = window.innerWidth; var RH = window.innerHeight; rCanvas.width = Math.floor(RW * dpr); rCanvas.height = Math.floor(RH * dpr); rCanvas.style.width = RW + 'px'; rCanvas.style.height = RH + 'px'; rctx.setTransform(dpr, 0, 0, dpr, 0, 0); rctx.imageSmoothingEnabled = false; }
+        function tickRipple() { var RW = window.innerWidth; var RH = window.innerHeight; rctx.clearRect(0, 0, RW, RH); var cx = RW * 0.5; var cy = RH * 0.42; ripples.forEach(function (r) { r.t += 1; var radius = r.t * RCELL * 1.4; var alpha = Math.max(0, 0.35 - r.t * 0.012); rctx.strokeStyle = 'rgba(30,100,200,' + alpha + ')'; rctx.lineWidth = RCELL; rctx.strokeRect(cx - radius, cy - radius * 0.65, radius * 2, radius * 1.3); }); ripples = ripples.filter(function (r) { return r.t < 40; }); if (Math.random() < 0.06) ripples.push({ t: 0 }); rippleRaf = requestAnimationFrame(tickRipple); }
+        function startRipples() { stopRipples(); resizeRipple(); ripples = [{ t: 0 }, { t: 6 }]; rippleRaf = requestAnimationFrame(tickRipple); }
+        function stopRipples() { if (rippleRaf) cancelAnimationFrame(rippleRaf); rippleRaf = null; ripples = []; }
+
+        /* Pixel field canvas */
+        var pxCanvas = document.getElementById('pixel-field');
+        var pxCtx = pxCanvas.getContext('2d');
+        var CELL = 5;
+        var MAX_FALLING = 170;
+        var PW = 0, PH = 0, gridCols = 0, gridRows = 0;
+        var filled, shade;
+        var falling = [];
+        var frags = [];
+        var coalSeqActive = false, coalSeqT0 = 0;
+
+        // Timeline:
+        // T1=220ms Pulse | T2=1820ms Eyes | T3=2820ms Burst | T4=6220ms FallHeavy
+        // T5=7820ms Dissolve | T6=8820ms Appear
+        var MS_PULSE = 220;
+        var MS_EYES = 1600;
+        var MS_BURST = 1000;
+        var MS_FALL = 3400;
+        var MS_DISSOLVE = 1600;
+        var MS_APPEAR = 1000;
+        var COAL_T1 = MS_PULSE;                           // 220
+        var COAL_T2 = COAL_T1 + MS_EYES;                 // 1820
+        var COAL_T3 = COAL_T2 + MS_BURST;                 // 2820
+        var COAL_T4 = COAL_T3 + MS_FALL;                  // 6220
+        var COAL_T5 = COAL_T4 + MS_DISSOLVE;              // 7820
+        var COAL_T6 = COAL_T5 + MS_APPEAR;                // 8820
+
+        function initGrid() { filled = Array.from({ length: gridCols }, function () { return Array(gridRows).fill(false); }); shade = Array.from({ length: gridCols }, function () { return Array(gridRows).fill(0); }); }
+        function resizePx() {
+          PW = window.innerWidth; PH = window.innerHeight;
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          pxCanvas.width = Math.floor(PW * dpr); pxCanvas.height = Math.floor(PH * dpr);
+          pxCanvas.style.width = PW + 'px'; pxCanvas.style.height = PH + 'px';
+          pxCtx.setTransform(dpr, 0, 0, dpr, 0, 0); pxCtx.imageSmoothingEnabled = false;
+          var bottomPad = Math.max(96, Math.min(168, Math.floor(PH * 0.125)));
+          gridRows = Math.max(10, Math.floor(bottomPad / CELL));
+          gridCols = Math.max(12, Math.ceil(PW / CELL));
+          initGrid();
+        }
+        function nextEmptyRow(c) { if (c < 0 || c >= gridCols) return gridRows; var r = 0; while (r < gridRows && filled[c][r]) r++; return r; }
+        function gravityGrid() { for (var c = 0; c < gridCols; c++) { var blocks = []; for (var r = 0; r < gridRows; r++) { if (filled[c][r]) blocks.push(shade[c][r]); } for (var r2 = 0; r2 < gridRows; r2++) { filled[c][r2] = false; shade[c][r2] = 0; } for (var i = 0; i < blocks.length; i++) { filled[c][i] = true; shade[c][i] = blocks[i]; } } }
+        function matchThreeHorizontal() {
+          var mark = Array.from({ length: gridCols }, function () { return Array(gridRows).fill(false); });
+          var any = false;
+          for (var rr = 0; rr < gridRows; rr++) { var cc = 0; while (cc < gridCols - 2) { if (!filled[cc][rr] || !filled[cc + 1][rr] || !filled[cc + 2][rr]) { cc++; continue; } var s0 = shade[cc][rr], s1 = shade[cc + 1][rr], s2 = shade[cc + 2][rr]; if (Math.abs(s0 - s1) < 0.038 && Math.abs(s1 - s2) < 0.038) { mark[cc][rr] = mark[cc + 1][rr] = mark[cc + 2][rr] = true; any = true; cc += 3; } else cc++; } }
+          if (!any) return false;
+          for (var gc = 0; gc < gridCols; gc++) { for (var gr = 0; gr < gridRows; gr++) { if (mark[gc][gr]) { filled[gc][gr] = false; shade[gc][gr] = 0; } } }
+          gravityGrid(); return true;
+        }
+        function cascadeMatches() { var guard = 0; while (matchThreeHorizontal() && guard < 18) guard++; }
+        function spawnFallingGrain() { if (falling.length >= MAX_FALLING) return; if (Math.random() > 0.18) return; falling.push({ x: Math.random() * (PW - CELL * 3) + CELL, y: -CELL - Math.random() * 90, vx: (Math.random() - 0.5) * 0.55, vy: 0.32 + Math.random() * 1.05, s: CELL, a: 0.045 + Math.random() * 0.12 }); }
+        function columnFromPx(px) { return Math.max(0, Math.min(gridCols - 1, Math.floor(px / CELL))); }
+        function tryLandGrain(p) { var c = columnFromPx(p.x + p.s * 0.5); var r = nextEmptyRow(c); if (r >= gridRows) return false; var ceiling = PH - (r + 1) * CELL; if (p.y + p.s >= ceiling - 0.25) { p.y = ceiling - p.s; filled[c][r] = true; shade[c][r] = p.a; return true; } return false; }
+        function updateFalling() { for (var i = falling.length - 1; i >= 0; i--) { var p = falling[i]; p.vy += 0.048; p.vy = Math.min(p.vy, 5.8); p.x += p.vx; p.y += p.vy; var c0 = columnFromPx(p.x + p.s * 0.5); if (nextEmptyRow(c0) >= gridRows) { p.vx += (Math.random() - 0.5) * 0.35; if (p.y > PH + 60) { falling.splice(i, 1); continue; } } if (tryLandGrain(p)) { falling.splice(i, 1); cascadeMatches(); continue; } if (p.y > PH + 80) falling.splice(i, 1); } }
+        function startFragBurst() { var rect = coalBall.getBoundingClientRect(); var cx = rect.left + rect.width * 0.5; var cy = rect.top + rect.height * 0.5; frags.length = 0; for (var i = 0; i < 58; i++) { var ang = Math.random() * Math.PI * 2; var sp = 2.8 + Math.random() * 10; frags.push({ x: cx, y: cy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 2.2, s: 3 + Math.floor(Math.random() * 4), a: 1 }); } }
+        function stepFragsBurst() { for (var fi = 0; fi < frags.length; fi++) { var f = frags[fi]; f.x += f.vx; f.y += f.vy; f.vy += 0.14; f.vx *= 0.992; } }
+        function stepFragsFallHeavy() {
+          var floorY = PH - gridRows * CELL - 3;
+          for (var fi = 0; fi < frags.length; fi++) { var f = frags[fi]; f.vy += 0.48; f.vy = Math.min(f.vy, 16); f.x += f.vx * 0.92; f.y += f.vy; f.vx *= 0.975; if (f.y + f.s > floorY) { f.y = floorY - f.s; f.vy *= -0.22; f.vx *= 0.62; } if (f.y + f.s > PH - 2) { f.y = PH - f.s - 2; f.vy *= 0.35; } }
+        }
+        function stepFragsDissolveIntoGrid(localT) {
+          var progress = Math.min(1, localT / MS_DISSOLVE);
+          var pull = 0.055 + progress * 0.062;
+          for (var di = frags.length - 1; di >= 0; di--) { var df = frags[di]; var dcol = columnFromPx(df.x + df.s * 0.5); var dr = nextEmptyRow(dcol); if (dr >= gridRows) { df.a *= 0.87; if (df.a < 0.025) frags.splice(di, 1); continue; } var tx = dcol * CELL + (CELL - df.s) * 0.5; var ty = PH - (dr + 1) * CELL + (CELL - df.s) * 0.5; var dx = tx - df.x; var dy = ty - df.y; var d = Math.hypot(dx, dy); if (d < 4) { filled[dcol][dr] = true; shade[dcol][dr] = Math.min(0.52, 0.2 + Math.random() * 0.2); frags.splice(di, 1); if (Math.random() < 0.07) cascadeMatches(); } else { df.x += dx * pull; df.y += dy * pull; df.vx *= 0.82; df.vy *= 0.82; df.a *= 0.997 - progress * 0.01; } } if (progress > 0.72) { for (var kf = 0; kf < frags.length; kf++) frags[kf].a *= 0.93; }
+        }
+        function flushFragsIntoGridOrFade() { for (var ffi = frags.length - 1; ffi >= 0; ffi--) { var ff = frags[ffi]; var ffc = columnFromPx(ff.x + ff.s * 0.5); var ffr = nextEmptyRow(ffc); if (ffr < gridRows) { filled[ffc][ffr] = true; shade[ffc][ffr] = Math.min(0.48, 0.24 + Math.random() * 0.14); } frags.splice(ffi, 1); } cascadeMatches(); }
+        function drawField() { pxCtx.clearRect(0, 0, PW, PH); for (var c = 0; c < gridCols; c++) { for (var r = 0; r < gridRows; r++) { if (!filled[c][r]) continue; var a = Math.min(0.52, shade[c][r] + 0.12); pxCtx.fillStyle = 'rgba(0,0,0,' + a + ')'; pxCtx.fillRect(c * CELL, PH - (r + 1) * CELL, CELL - 1, CELL - 1); } } for (var pi = 0; pi < falling.length; pi++) { var pp = falling[pi]; pxCtx.fillStyle = 'rgba(0,0,0,' + pp.a + ')'; pxCtx.fillRect(Math.floor(pp.x), Math.floor(pp.y), pp.s - 1, pp.s - 1); } for (var fi2 = 0; fi2 < frags.length; fi2++) { var ff2 = frags[fi2]; pxCtx.fillStyle = 'rgba(0,0,0,' + Math.max(0, ff2.a) + ')'; pxCtx.fillRect(Math.floor(ff2.x), Math.floor(ff2.y), ff2.s, ff2.s); } }
+        function stripCoalSeqClasses() { document.body.classList.remove('coal-seq-pulse', 'coal-seq-eyes', 'coal-exploding', 'coal-seq-appear', 'coal-sequence'); }
+        function updateCoalSequence(now) {
+          if (!coalSeqActive) return;
+          if (currentView !== 'home') { coalSeqActive = false; frags.length = 0; stripCoalSeqClasses(); return; }
+          var t = now - coalSeqT0;
+          stripCoalSeqClasses();
+          if (t >= COAL_T6) { coalSeqActive = false; frags.length = 0; stripCoalSeqClasses(); return; }
+          document.body.classList.add('coal-sequence');
+          if (t < COAL_T1) {
+            document.body.classList.add('coal-seq-pulse');
+          } else if (t < COAL_T2) {
+            document.body.classList.add('coal-seq-eyes');
+          } else if (t < COAL_T3) {
+            document.body.classList.add('coal-exploding');
+            if (frags.length === 0) startFragBurst();
+            stepFragsBurst();
+          } else if (t < COAL_T4) {
+            document.body.classList.add('coal-exploding');
+            stepFragsFallHeavy();
+          } else if (t < COAL_T5) {
+            document.body.classList.add('coal-exploding');
+            stepFragsDissolveIntoGrid(t - COAL_T4);
+          } else {
+            document.body.classList.add('coal-seq-appear');
+            if (frags.length) flushFragsIntoGridOrFade();
+          }
+        }
+        coalHit.addEventListener('click', function (e) { e.preventDefault(); if (coalSeqActive || currentView !== 'home') return; coalSeqActive = true; coalSeqT0 = performance.now(); frags.length = 0; });
+
+        /* 堆积块侧边栏 */
+        function openSidebar() { sidebar.classList.add('open'); sidebar.setAttribute('aria-hidden', 'false'); }
+        function closeSidebar() { sidebar.classList.remove('open'); sidebar.setAttribute('aria-hidden', 'true'); }
+        brickHit.addEventListener('click', openSidebar);
+        sidebarClose.addEventListener('click', closeSidebar);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSidebar(); });
+
+        /* Brain Dump 互动功能 */
+        var personaView = document.getElementById('persona-front');
+        var coalBody = document.getElementById('coal-body');
+        var coalGlasses = document.querySelector('.coal-glasses');
+        var coalMouth = document.getElementById('coal-mouth');
+        var messageInput = document.getElementById('message-input');
+        var sendMessageBtn = document.getElementById('send-message');
+        var messageList = document.getElementById('message-list');
+        
+        // 互动按钮
+        document.querySelectorAll('.pixel-btn[data-action]').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var action = this.getAttribute('data-action');
+            animateCoal(action);
+          });
+        });
+
+        function animateCoal(action) {
+          if (!coalBody) return;
+          
+          // 移除之前的动画类
+          coalBody.classList.remove('animate-tap', 'animate-thinkCoal', 'animate-happyCoal');
+          
+          // 强制重绘
+          void coalBody.offsetWidth;
+          
+          switch(action) {
+            case 'tap':
+              coalBody.classList.add('animate-tap');
+              // 眼镜掉落动画持续1.2秒，延迟0.5秒后恢复眼镜
+              setTimeout(function() {
+                coalBody.classList.remove('animate-tap');
+                // 重新添加眼镜元素以重置动画
+                var glasses = document.querySelector('.coal-glasses');
+                if (glasses) {
+                  glasses.style.animation = 'none';
+                  glasses.offsetHeight; // 触发重绘
+                  glasses.style.animation = '';
+                  // 添加返回动画
+                  glasses.classList.add('returning');
+                  setTimeout(function() {
+                    glasses.classList.remove('returning');
+                  }, 800);
+                }
+              }, 1700);
+              break;
+            case 'think':
+              coalBody.classList.add('animate-thinkCoal');
+              setTimeout(function() {
+                coalBody.classList.remove('animate-thinkCoal');
+              }, 3000);
+              break;
+            case 'happy':
+              coalBody.classList.add('animate-happyCoal');
+              setTimeout(function() {
+                coalBody.classList.remove('animate-happyCoal');
+              }, 2000);
+              break;
+          }
+        }
+
+        // 发送留言
+        sendMessageBtn.addEventListener('click', function() {
+          var text = messageInput.value.trim();
+          if (text && text.length <= 200) {
+            addMessage(text);
+            messageInput.value = '';
+          }
+        });
+
+        messageInput.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            var text = messageInput.value.trim();
+            if (text && text.length <= 200) {
+              addMessage(text);
+              messageInput.value = '';
+            }
+          }
+        });
+
+        function addMessage(text) {
+          var msgDiv = document.createElement('div');
+          msgDiv.className = 'border border-black p-2 bg-white text-[11px] font-sans';
+          var time = new Date().toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'});
+          msgDiv.innerHTML = '<p class="text-neutral-800">' + escapeHtml(text) + '</p><p class="text-[9px] text-neutral-400 font-pixel mt-1">' + time + '</p>';
+          messageList.insertBefore(msgDiv, messageList.firstChild);
+          
+          // 添加出现动画
+          msgDiv.style.opacity = '0';
+          msgDiv.style.transform = 'translateY(-10px)';
+          requestAnimationFrame(function() {
+            msgDiv.style.transition = 'all 0.3s ease';
+            msgDiv.style.opacity = '1';
+            msgDiv.style.transform = 'translateY(0)';
+          });
+        }
+
+        function escapeHtml(text) {
+          var div = document.createElement('div');
+          div.textContent = text;
+          return div.innerHTML;
+        }
+
+        /* 图片放大弹层 */
+        var lightbox = document.getElementById('img-lightbox');
+        var lightboxImg = document.getElementById('lightbox-img');
+        var lightboxClose = document.getElementById('lightbox-close');
+        var lbScale = 1;
+
+        function openLightbox(src) {
+          lbScale = 1;
+          lightboxImg.src = src;
+          lightboxImg.style.transform = 'scale(1)';
+          lightbox.classList.remove('hidden');
+          lightbox.classList.add('flex');
+          document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+          lightbox.classList.add('hidden');
+          lightbox.classList.remove('flex');
+          document.body.style.overflow = '';
+        }
+
+        window.openLightbox = openLightbox;
+
+        lightboxClose.addEventListener('click', closeLightbox);
+        lightbox.addEventListener('click', function(e) { if (e.target === lightbox) closeLightbox(); });
+        document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) closeLightbox(); });
+
+        lightbox.addEventListener('wheel', function(e) {
+          e.preventDefault();
+          var delta = e.deltaY < 0 ? 1.12 : 0.89;
+          lbScale = Math.min(5, Math.max(0.3, lbScale * delta));
+          lightboxImg.style.transform = 'scale(' + lbScale + ')';
+        }, { passive: false });
+
+        function tickPixels() { spawnFallingGrain(); updateFalling(); updateCoalSequence(performance.now()); drawField(); requestAnimationFrame(tickPixels); }
+        window.addEventListener('resize', function () { resizeRipple(); resizePx(); });
+        resizeRipple(); resizePx(); tickPixels();
+        stage.style.transition = 'opacity 0.48s ease';
+
+        // ===== BOX 页面 - 城市摄影地点轴 =====
+        var boxInitialized = false;
+
+        function initBoxGallery() {
+          if (boxInitialized) return;
+          boxInitialized = true;
+
+          // 城市分组（按您要求的顺序）
+          var cityGroups = [
+            { id: 'beijing', name: '北京', en: 'Beijing' },
+            { id: 'xian', name: '西安', en: "Xi'an" },
+            { id: 'nanjing', name: '南京', en: 'Nanjing' },
+            { id: 'hangzhou', name: '杭州', en: 'Hangzhou' },
+            { id: 'shanghai', name: '上海', en: 'Shanghai' },
+            { id: 'guangzhou', name: '广州', en: 'Guangzhou' },
+            { id: 'chengdu', name: '成都', en: 'Chengdu' },
+            { id: 'chongqing', name: '重庆', en: 'Chongqing' },
+            { id: 'xianggang', name: '香港', en: 'Hong Kong' },
+            { id: 'aomen', name: '澳门', en: 'Macau' },
+            { id: 'luoyang', name: '洛阳', en: 'Luoyang' },
+            { id: 'jinan', name: '济南', en: "Jinan" },
+            { id: 'qingdao', name: '青岛', en: 'Qingdao' },
+            { id: 'yantai', name: '烟台', en: 'Yantai' },
+            { id: 'taian', name: '泰安', en: "Taian" },
+            { id: 'qufu', name: '曲阜', en: 'Qufu' },
+            { id: 'heze', name: '菏泽', en: 'Heze', isHome: true },
+            { id: 'datong', name: '大同', en: 'Datong' },
+            { id: 'pingyao', name: '平遥', en: 'Pingyao' },
+            { id: 'taiyuan', name: '太原', en: 'Taiyuan' },
+            { id: 'taigu', name: '太谷', en: 'Taigu' },
+            { id: 'ruicheng', name: '芮城', en: 'Ruicheng' }
+          ];
+
+          var currentCity = 'beijing';
+
+          // 生成城市标签
+          var tabsContainer = document.getElementById('city-tabs');
+          if (!tabsContainer) return;
+
+          cityGroups.forEach(function(city) {
+            var tab = document.createElement('button');
+            tab.type = 'button';
+            tab.className = 'city-tab' + (city.isHome ? ' home' : '');
+            tab.dataset.city = city.id;
+            tab.innerHTML = '<span class="zh">' + city.name + '</span><span class="en">' + city.en + '</span>';
+            tab.addEventListener('click', function() { switchCity(city.id); });
+            tabsContainer.appendChild(tab);
+          });
+
+          // 初始加载第一个城市
+          loadPhotos(currentCity);
+
+          function switchCity(cityId) {
+            currentCity = cityId;
+            // 更新标签状态
+            var tabs = document.querySelectorAll('.city-tab');
+            tabs.forEach(function(tab) {
+              tab.classList.toggle('active', tab.dataset.city === cityId);
+            });
+            loadPhotos(cityId);
+          }
+
+          function loadPhotos(cityId) {
+            var gallery = document.getElementById('photo-gallery');
+            if (!gallery) return;
+
+            var city = cityGroups.find(function(c) { return c.id === cityId; });
+            gallery.innerHTML = '';
+
+            // 尝试加载该城市的照片（命名格式：beijing-001.jpg, beijing-002.jpg ...）
+            var loaded = 0;
+            var maxPhotos = 12; // 最多加载12张
+
+            function tryLoadPhoto(index) {
+              if (index > maxPhotos || loaded >= maxPhotos) return;
+
+              var img = new Image();
+              var src = 'images/box/' + cityId + '-' + String(index).padStart(3, '0') + '.jpg';
+
+              img.onload = function() {
+                // 成功加载，添加到画廊
+                var card = document.createElement('div');
+                card.className = 'photo-card';
+                card.innerHTML = '<img src="' + src + '" alt="' + city.name + ' ' + index + '" loading="lazy" />' +
+                  '<div class="city-tag"><span class="zh">' + city.name + '</span><span class="en">' + city.en + '</span></div>';
+                card.addEventListener('click', function() { openModal(src, city.name, city.en); });
+                gallery.appendChild(card);
+                loaded++;
+                tryLoadPhoto(index + 1);
+              };
+
+              img.onerror = function() {
+                // 图片不存在，尝试下一张或添加占位
+                tryLoadPhoto(index + 1);
+              };
+
+              img.src = src;
+            }
+
+            tryLoadPhoto(1);
+
+            // 如果没有任何图片，显示提示
+            setTimeout(function() {
+              if (gallery.children.length === 0) {
+                gallery.innerHTML = '<p style="color:rgba(255,255,255,0.3);font-family:var(--font-pixel);font-size:10px;text-align:center;grid-column:1/-1;padding:40px;">暂无照片 · NO PHOTOS</p>';
+              }
+            }, 2000);
+          }
+
+          // 模态框功能
+          var modalScale = 1;
+          var modalPos = { x: 0, y: 0 };
+          var modalDragging = false;
+          var modalLastPos = { x: 0, y: 0 };
+
+          function openModal(src, city, cityEn) {
+            var modal = document.getElementById('photo-modal');
+            var img = document.getElementById('modal-image');
+            var caption = document.getElementById('modal-caption');
+            if (!modal || !img) return;
+
+            img.src = src;
+            img.style.transform = 'translate(0, 0) scale(1)';
+            if (caption) caption.innerHTML = '<span class="zh">' + city + '</span><span class="en">' + cityEn + '</span>';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            modalScale = 1;
+            modalPos = { x: 0, y: 0 };
+          }
+
+          function closeModal() {
+            var modal = document.getElementById('photo-modal');
+            if (modal) {
+              modal.classList.add('hidden');
+              modal.classList.remove('flex');
+              document.body.style.overflow = '';
+            }
+          }
+
+          document.getElementById('modal-close').addEventListener('click', closeModal);
+          document.getElementById('photo-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+          });
+
+          var modalImg = document.getElementById('modal-image');
+          if (modalImg) {
+            modalImg.addEventListener('mousedown', function(e) {
+              modalDragging = true;
+              modalLastPos = { x: e.clientX - modalPos.x, y: e.clientY - modalPos.y };
+              modalImg.style.cursor = 'grabbing';
+            });
+            document.addEventListener('mousemove', function(e) {
+              if (modalDragging) {
+                modalPos.x = e.clientX - modalLastPos.x;
+                modalPos.y = e.clientY - modalLastPos.y;
+                modalImg.style.transform = 'translate(' + modalPos.x + 'px,' + modalPos.y + 'px) scale(' + modalScale + ')';
+              }
+            });
+            document.addEventListener('mouseup', function() {
+              modalDragging = false;
+              if (modalImg) modalImg.style.cursor = 'grab';
+            });
+            modalImg.addEventListener('wheel', function(e) {
+              e.preventDefault();
+              var delta = e.deltaY > 0 ? 0.9 : 1.1;
+              modalScale = Math.max(0.5, Math.min(4, modalScale * delta));
+              modalImg.style.transform = 'translate(' + modalPos.x + 'px,' + modalPos.y + 'px) scale(' + modalScale + ')';
+            }, { passive: false });
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
